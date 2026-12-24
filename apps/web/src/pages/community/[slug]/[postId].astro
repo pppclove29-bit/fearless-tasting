@@ -1,5 +1,6 @@
 ---
 import BaseLayout from '@/layouts/BaseLayout.astro';
+import { jsonLd } from '@/lib/json-ld';
 import { SHOW_COMMUNITY } from '@/lib/features';
 import AdSlot from '@/components/AdSlot.astro';
 export const prerender = false;
@@ -41,7 +42,7 @@ const canonicalUrl = `${siteUrl}/community/${slug}/${postId}`;
 <BaseLayout noindex={!SHOW_COMMUNITY} title={pageTitle} description={pageDescription}>
   {ssrPost && (
     <Fragment slot="head">
-      <script type="application/ld+json" set:html={JSON.stringify({
+      <script type="application/ld+json" set:html={jsonLd({
         "@context": "https://schema.org",
         "@type": "DiscussionForumPosting",
         "mainEntityOfPage": canonicalUrl,
@@ -84,7 +85,7 @@ const canonicalUrl = `${siteUrl}/community/${slug}/${postId}`;
             },
           })),
       })} />
-      <script type="application/ld+json" set:html={JSON.stringify({
+      <script type="application/ld+json" set:html={jsonLd({
         "@context": "https://schema.org",
         "@type": "BreadcrumbList",
         "itemListElement": [

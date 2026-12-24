@@ -77,6 +77,30 @@ describe('RoomUnlockedGuard', () => {
     await expect(result).rejects.toBeInstanceOf(ForbiddenException);
   });
 
+  it('위시리스트 추가는 한도와 관계없이 통과', async () => {
+    const { result } = run(
+      { createdAt: AFTER, _count: { members: 1, restaurants: LIMIT } },
+      { name: 'x', isWishlist: true },
+    );
+    await expect(result).resolves.toBe(true);
+  });
+
+  it('기록 위저드 요청에 isWishlist를 끼워 넣어도 한도를 우회하지 못한다', async () => {
+    const { result } = run(
+      { createdAt: AFTER, _count: { members: 1, restaurants: LIMIT } },
+      { restaurant: { name: 'x' }, isWishlist: true },
+    );
+    await expect(result).rejects.toBeInstanceOf(ForbiddenException);
+  });
+
+  it('한도는 가본 식당만 센다', async () => {
+    const { result, findUnique } = run({ createdAt: AFTER, _count: { members: 1, restaurants: 0 } });
+    await result;
+    expect(findUnique.mock.calls[0][0].select._count.select.restaurants).toEqual({
+      where: { isWishlist: false },
+    });
+  });
+
   it('친구가 들어와 2명이면 통과', async () => {
     await expect(
       run({ createdAt: AFTER, _count: { members: 2, restaurants: 99 } }).result,

@@ -1,6 +1,11 @@
 ---
 import BaseLayout from '@/layouts/BaseLayout.astro';
+import GuideDate from '@/components/GuideDate.astro';
+import { GUIDE_DATES } from '@/lib/guide-dates.mjs';
+import { guideArticle, jsonLd } from '@/lib/json-ld';
+import PasteListBox from '@/components/PasteListBox.astro';
 const siteUrl = (Astro.site ?? Astro.url.origin).toString().replace(/\/$/, '');
+const PATH = '/guide/couple-restaurant-list';
 const apiUrl = import.meta.env.PUBLIC_API_URL || 'http://localhost:4000';
 ---
 
@@ -10,29 +15,27 @@ const apiUrl = import.meta.env.PUBLIC_API_URL || 'http://localhost:4000';
   ogImageAlt="커플 맛집 리스트 만드는 법 — 데이트 맛집 기록 가이드"
 >
   <Fragment slot="head">
-    <script type="application/ld+json" set:html={JSON.stringify({
-      "@context": "https://schema.org",
-      "@type": "Article",
-      "headline": "커플 맛집 리스트 만드는 법",
-      "description": "커플이 함께 만드는 데이트 맛집 기록 플로우",
-      "url": siteUrl + "/guide/couple-restaurant-list",
-      "author": { "@type": "Organization", "name": "무모한 시식가" },
-      "keywords": "커플 맛집 리스트, 데이트 맛집, 커플 맛집 공유, 데이트 맛집 기록, 둘이서 맛집 리스트",
-    })} />
-    <script type="application/ld+json" set:html={JSON.stringify({
+    <script type="application/ld+json" set:html={jsonLd(guideArticle({
+      siteUrl,
+      path: PATH,
+      headline: '커플 맛집 리스트 만드는 법',
+      description: '커플이 함께 만드는 데이트 맛집 기록 플로우',
+      ...GUIDE_DATES[PATH],
+    }))} />
+    <script type="application/ld+json" set:html={jsonLd({
       "@context": "https://schema.org",
       "@type": "BreadcrumbList",
       "itemListElement": [
         { "@type": "ListItem", "position": 1, "name": "홈", "item": siteUrl },
-        { "@type": "ListItem", "position": 2, "name": "가이드", "item": siteUrl + "/guide/couple-restaurant-list" },
+        { "@type": "ListItem", "position": 2, "name": "가이드", "item": siteUrl + "/guide" },
         { "@type": "ListItem", "position": 3, "name": "커플 맛집 리스트", "item": siteUrl + "/guide/couple-restaurant-list" },
       ]
     })} />
   </Fragment>
 
-  <div class="guide-page">
+  <article class="guide-page">
     <nav class="guide-breadcrumb">
-      <a href="/">홈</a> &rsaquo; <span>가이드</span> &rsaquo; <span>커플 맛집 리스트</span>
+      <a href="/">홈</a> &rsaquo; <a href="/guide">가이드</a> &rsaquo; <span>커플 맛집 리스트</span>
     </nav>
 
     <section class="guide-hero">
@@ -42,7 +45,10 @@ const apiUrl = import.meta.env.PUBLIC_API_URL || 'http://localhost:4000';
         데이트할 때마다 맛집 검색하고, 다녀온 건 또 까먹고. 커플 전용 맛집 방 하나만 있으면
         우리만의 맛집 지도가 자동으로 쌓입니다.
       </p>
+      <GuideDate path={PATH} />
     </section>
+
+    <PasteListBox source="guide_couple-restaurant-list" />
 
     <section class="guide-section">
       <h2>왜 커플끼리 맛집 기록이 필요할까</h2>
@@ -123,5 +129,5 @@ const apiUrl = import.meta.env.PUBLIC_API_URL || 'http://localhost:4000';
       <p>카카오 로그인 3초면 시작. 상대에게 링크 하나 보내면 끝.</p>
       <a href={`${apiUrl}/auth/kakao`} class="guide-cta-btn login-only-cta">무료로 시작하기</a>
     </section>
-  </div>
+  </article>
 </BaseLayout>

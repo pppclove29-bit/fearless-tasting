@@ -1,6 +1,11 @@
 ---
 import BaseLayout from '@/layouts/BaseLayout.astro';
+import GuideDate from '@/components/GuideDate.astro';
+import { GUIDE_DATES } from '@/lib/guide-dates.mjs';
+import { guideArticle, jsonLd } from '@/lib/json-ld';
+import PasteListBox from '@/components/PasteListBox.astro';
 const siteUrl = (Astro.site ?? Astro.url.origin).toString().replace(/\/$/, '');
+const PATH = '/guide/restaurant-map-share';
 const apiUrl = import.meta.env.PUBLIC_API_URL || 'http://localhost:4000';
 ---
 
@@ -10,33 +15,27 @@ const apiUrl = import.meta.env.PUBLIC_API_URL || 'http://localhost:4000';
   ogImageAlt="맛집 공유지도 만드는 법 — 함께 보는 맛집 지도"
 >
   <Fragment slot="head">
-    <script type="application/ld+json" set:html={JSON.stringify({
-      "@context": "https://schema.org",
-      "@type": "HowTo",
-      "name": "맛집 공유지도 만드는 법 4단계",
-      "description": "친구·연인·가족과 함께 보고 함께 채우는 맛집 공유지도를 만드는 방법",
-      "url": siteUrl + "/guide/restaurant-map-share",
-      "step": [
-        { "@type": "HowToStep", "name": "공유용 방 만들기", "text": "맛집을 담을 '방'을 만들고 함께 볼 사람을 정합니다." },
-        { "@type": "HowToStep", "name": "초대 링크 공유", "text": "카카오톡으로 초대 링크를 보내면 상대도 같은 지도에 맛집을 추가할 수 있습니다." },
-        { "@type": "HowToStep", "name": "맛집 등록·지도 확인", "text": "카카오맵 검색으로 식당을 추가하면 좌표가 저장돼 지도·외부 지도 링크로 바로 확인됩니다." },
-        { "@type": "HowToStep", "name": "공개 지도로 전환(선택)", "text": "방을 공개로 전환하면 로그인 없이 누구나 열람 가능한 공개 맛집 지도가 됩니다." }
-      ]
-    })} />
-    <script type="application/ld+json" set:html={JSON.stringify({
+    <script type="application/ld+json" set:html={jsonLd(guideArticle({
+      siteUrl,
+      path: PATH,
+      headline: '맛집 공유지도 만드는 법 4단계',
+      description: '친구·연인·가족과 함께 보고 함께 채우는 맛집 공유지도를 만드는 방법',
+      ...GUIDE_DATES[PATH],
+    }))} />
+    <script type="application/ld+json" set:html={jsonLd({
       "@context": "https://schema.org",
       "@type": "BreadcrumbList",
       "itemListElement": [
         { "@type": "ListItem", "position": 1, "name": "홈", "item": siteUrl },
-        { "@type": "ListItem", "position": 2, "name": "가이드", "item": siteUrl + "/guide/restaurant-map-share" },
+        { "@type": "ListItem", "position": 2, "name": "가이드", "item": siteUrl + "/guide" },
         { "@type": "ListItem", "position": 3, "name": "맛집 공유지도 만드는 법", "item": siteUrl + "/guide/restaurant-map-share" },
       ]
     })} />
   </Fragment>
 
-  <div class="guide-page">
+  <article class="guide-page">
     <nav class="guide-breadcrumb">
-      <a href="/">홈</a> &rsaquo; <span>가이드</span> &rsaquo; <span>맛집 공유지도 만드는 법</span>
+      <a href="/">홈</a> &rsaquo; <a href="/guide">가이드</a> &rsaquo; <span>맛집 공유지도 만드는 법</span>
     </nav>
 
     <section class="guide-hero">
@@ -46,7 +45,10 @@ const apiUrl = import.meta.env.PUBLIC_API_URL || 'http://localhost:4000';
         각자 저장한 맛집은 결국 흩어집니다. 친구·연인과 <strong>함께 보고 함께 채우는</strong> 맛집 공유지도를
         만드는 4단계와, 링크 하나로 뿌리는 법을 정리했습니다.
       </p>
+      <GuideDate path={PATH} />
     </section>
+
+    <PasteListBox source="guide_restaurant-map-share" />
 
     <section class="guide-section">
       <h2>왜 '공유지도'인가요?</h2>
@@ -145,7 +147,7 @@ const apiUrl = import.meta.env.PUBLIC_API_URL || 'http://localhost:4000';
       <a href="/guide/how-to-record">📝 맛집 기록 방법 가이드</a>
       <a href="/guide/couple-restaurant-list">💑 커플 맛집 리스트 만들기</a>
     </nav>
-  </div>
+  </article>
 </BaseLayout>
 
 <style is:global>

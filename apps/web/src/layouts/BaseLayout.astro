@@ -1,5 +1,6 @@
 ---
 import { ViewTransitions } from 'astro:transitions';
+import { jsonLd } from '@/lib/json-ld';
 import { SHOW_COMMUNITY, SHOW_PUBLIC_ROOMS, SHOW_RANKINGS } from '@/lib/features';
 
 interface Props {
@@ -68,9 +69,10 @@ const resolvedOgImage = ogImage
     <meta name="twitter:image:alt" content={ogImageAlt} />
 
     <!-- JSON-LD: WebSite -->
-    <script type="application/ld+json" set:html={JSON.stringify({
+    <script type="application/ld+json" set:html={jsonLd({
       "@context": "https://schema.org",
       "@type": "WebSite",
+      "@id": `${siteOrigin}/#website`,
       "name": "무모한 시식가",
       "url": siteOrigin,
       "description": "친구, 연인, 가족끼리 프라이빗 맛집 리스트를 만들고 솔직한 리뷰를 공유하는 플랫폼",
@@ -79,13 +81,14 @@ const resolvedOgImage = ogImage
       "keywords": "맛집 공유, 맛집 리뷰, 프라이빗 맛집 리스트, 커플 맛집 기록, 음식 리뷰 공유",
       "publisher": {
         "@type": "Organization",
+        "@id": `${siteOrigin}/#organization`,
         "name": "무모한 시식가",
         "url": siteOrigin,
         "logo": { "@type": "ImageObject", "url": `${siteOrigin}/icons/icon-512.png` },
       },
     })} />
     <!-- JSON-LD: SoftwareApplication -->
-    <script type="application/ld+json" set:html={JSON.stringify({
+    <script type="application/ld+json" set:html={jsonLd({
       "@context": "https://schema.org",
       "@type": "SoftwareApplication",
       "name": "무모한 시식가",
@@ -992,7 +995,7 @@ const resolvedOgImage = ogImage
         // 온보딩 미완료 유저는 온보딩 모달 노출 (유저당 1회)
         if (!user.onboardingCompletedAt) {
           // 초대 링크로 들어와 바로 방에 입장한 사람에게는 "방을 만드세요" 안내가 맞지 않으므로 띄우지 않고 완료 처리
-          const invited = location.pathname.startsWith('/room') || location.pathname.startsWith('/join');
+          const invited = ['/room', '/join', '/start'].some((p) => location.pathname.startsWith(p));
           if (invited) {
             import('@/lib/api').then((m) => m.completeOnboarding()).catch(() => {});
           } else {

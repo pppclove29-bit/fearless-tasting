@@ -1,0 +1,126 @@
+---
+/**
+ * 모아둔 맛집을 붙여넣으면 바로 목록으로 보여주는 입력창. 로그인 없이 쓸 수 있다.
+ * 저장은 /start 가 이어받는다. source 는 어느 페이지에서 썼는지 (GA4 paste_* 이벤트).
+ */
+interface Props {
+  source: string;
+}
+const { source } = Astro.props;
+---
+
+<section class="paste-box" data-paste-box data-source={source} aria-labelledby="paste-title">
+  <h2 id="paste-title">모아둔 맛집, 여기에 붙여넣어 보세요</h2>
+  <p class="paste-sub">메모장, 단톡방, 엑셀에 적어둔 식당 이름을 한 줄에 하나씩. 로그인 없이 바로 정리돼요.</p>
+  <textarea
+    data-paste-input
+    rows="5"
+    maxlength="20000"
+    aria-label="식당 이름 목록"
+    placeholder={'을지로 냉면집\n성수 파스타\n망원동 카페'}></textarea>
+  <div data-paste-result hidden>
+    <p class="paste-count" aria-live="polite"><strong data-paste-count></strong></p>
+    <ul class="paste-list" data-paste-list></ul>
+    <button type="button" class="paste-save" data-paste-save>저장하고 친구와 같이 보기</button>
+    <p class="paste-note">비공개로 저장돼요. 초대한 사람만 볼 수 있어요.</p>
+  </div>
+  <p class="paste-error" data-paste-error role="alert" hidden></p>
+</section>
+
+<style is:global>
+  .paste-box { background: var(--bg-card); border: 1px solid var(--border-mid); border-radius: 14px; padding: 1.25rem; margin: 0 0 1rem; text-align: left; }
+  .paste-box h2 { font-size: 1.1rem; font-weight: 800; color: var(--text-heading); margin: 0 0 0.3rem; letter-spacing: -0.01em; }
+  .paste-sub { font-size: 0.88rem; color: var(--text-sub); line-height: 1.6; margin: 0 0 0.8rem; word-break: keep-all; }
+  .paste-box textarea {
+    width: 100%; box-sizing: border-box; resize: vertical; padding: 0.75rem; font: inherit; font-size: 1rem; line-height: 1.6;
+    color: var(--text-heading); background: var(--bg); border: 1px solid var(--border-mid); border-radius: 10px;
+  }
+  .paste-box textarea:focus-visible { outline: 2px solid var(--text-heading); outline-offset: 1px; }
+  .paste-count { margin: 0.9rem 0 0.5rem; font-size: 0.92rem; color: var(--text-heading); }
+  .paste-list { list-style: none; margin: 0 0 0.9rem; padding: 0; max-height: 260px; overflow-y: auto; border: 1px solid var(--border); border-radius: 10px; }
+  .paste-list li { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; padding: 0.2rem 0.2rem 0.2rem 0.85rem; font-size: 0.92rem; color: var(--text-heading); border-bottom: 1px solid var(--border); }
+  .paste-list li:last-child { border-bottom: none; }
+  .paste-list li span { min-width: 0; overflow-wrap: anywhere; }
+  .paste-list button { flex-shrink: 0; width: 44px; height: 44px; background: none; border: none; color: var(--text-muted); font-size: 1.2rem; cursor: pointer; }
+  .paste-save {
+    width: 100%; min-height: 48px; padding: 0.75rem; background: var(--text-heading); color: var(--bg); border: none; border-radius: 10px;
+    font: inherit; font-size: 0.95rem; font-weight: 700; cursor: pointer;
+  }
+  .paste-note { margin: 0.5rem 0 0; font-size: 0.8rem; color: var(--text-muted); text-align: center; }
+  .paste-error { margin: 0.6rem 0 0; font-size: 0.85rem; color: #dc2626; }
+</style>
+
+<script>
+  import { parsePlaceNames, savePending, MAX_PASTE_ITEMS } from '@/lib/paste-list';
+  import { trackEvent } from '@/lib/analytics';
+
+  function initPasteBox(box: HTMLElement) {
+    if (box.dataset.ready) return;
+    box.dataset.ready = '1';
+    const source = box.dataset.source ?? '';
+    const input = box.querySelector<HTMLTextAreaElement>('[data-paste-input]')!;
+    const result = box.querySelector<HTMLElement>('[data-paste-result]')!;
+    const count = box.querySelector<HTMLElement>('[data-paste-count]')!;
+    const list = box.querySelector<HTMLUListElement>('[data-paste-list]')!;
+    const error = box.querySelector<HTMLElement>('[data-paste-error]')!;
+    let names: string[] = [];
+    let parsedTracked = false;
+
+    function render() {
+      result.hidden = names.length === 0;
+      count.textContent =
+        names.length === MAX_PASTE_ITEMS ? `맛집 ${MAX_PASTE_ITEMS}곳 (한 번에 ${MAX_PASTE_ITEMS}곳까지)` : `맛집 ${names.length}곳을 찾았어요`;
+      list.replaceChildren(
+        ...names.map((name, i) => {
+          const li = document.createElement('li');
+          const label = document.createElement('span');
+          label.textContent = name;
+          const remove = document.createElement('button');
+          remove.type = 'button';
+          remove.textContent = '×';
+          remove.setAttribute('aria-label', `${name} 빼기`);
+          remove.addEventListener('click', () => {
+            names.splice(i, 1);
+            render();
+            (list.querySelectorAll('button')[Math.min(i, names.length - 1)] ?? input).focus();
+          });
+          li.append(label, remove);
+          return li;
+        }),
+      );
+      // 판정 지표: 입력창을 본 사람 중 3곳 이상 넣은 사람
+      if (!parsedTracked && names.length >= 3) {
+        parsedTracked = true;
+        trackEvent('paste_parsed', { source, place_count: names.length });
+      }
+    }
+
+    input.addEventListener('input', () => {
+      error.hidden = true;
+      names = parsePlaceNames(input.value);
+      render();
+    });
+
+    box.querySelector('[data-paste-save]')!.addEventListener('click', () => {
+      if (names.length === 0) return;
+      trackEvent('paste_save_clicked', { source, place_count: names.length });
+      if (!savePending({ names, source, savedAt: Date.now() })) {
+        error.textContent = '이 브라우저에서는 목록을 저장할 수 없어요. 시크릿 모드라면 일반 창에서 다시 열어주세요.';
+        error.hidden = false;
+        return;
+      }
+      const roomId = box.dataset.roomId;
+      location.href = `/start?save=1${roomId ? `&roomId=${encodeURIComponent(roomId)}` : ''}`;
+    });
+
+    new IntersectionObserver((entries, observer) => {
+      if (!entries.some((e) => e.isIntersecting)) return;
+      observer.disconnect();
+      trackEvent('paste_viewed', { source });
+    }, { threshold: 0.5 }).observe(box);
+  }
+
+  document.addEventListener('astro:page-load', () => {
+    document.querySelectorAll<HTMLElement>('[data-paste-box]').forEach(initPasteBox);
+  });
+</script>

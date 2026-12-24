@@ -1,5 +1,6 @@
 ---
 import BaseLayout from '@/layouts/BaseLayout.astro';
+import { jsonLd } from '@/lib/json-ld';
 import type { PublicFacetRestaurant } from '@repo/types';
 
 interface Props {
@@ -61,7 +62,7 @@ const description = restaurants.length > 0
 >
   <Fragment slot="head">
     {restaurants.length > 0 && (
-      <script type="application/ld+json" set:html={JSON.stringify({
+      <script type="application/ld+json" set:html={jsonLd({
         "@context": "https://schema.org",
         "@type": "ItemList",
         "name": title,
@@ -90,7 +91,7 @@ const description = restaurants.length > 0
         })),
       })} />
     )}
-    <script type="application/ld+json" set:html={JSON.stringify({
+    <script type="application/ld+json" set:html={jsonLd({
       "@context": "https://schema.org",
       "@type": "BreadcrumbList",
       "itemListElement": [

@@ -1,6 +1,11 @@
 ---
 import BaseLayout from '@/layouts/BaseLayout.astro';
+import GuideDate from '@/components/GuideDate.astro';
+import { GUIDE_DATES } from '@/lib/guide-dates.mjs';
+import { guideArticle, jsonLd } from '@/lib/json-ld';
+import PasteListBox from '@/components/PasteListBox.astro';
 const siteUrl = (Astro.site ?? Astro.url.origin).toString().replace(/\/$/, '');
+const PATH = '/guide/kakaomap-restaurant-list';
 const apiUrl = import.meta.env.PUBLIC_API_URL || 'http://localhost:4000';
 ---
 
@@ -10,33 +15,27 @@ const apiUrl = import.meta.env.PUBLIC_API_URL || 'http://localhost:4000';
   ogImageAlt="카카오맵 맛집 리스트 만들고 공유하는 법"
 >
   <Fragment slot="head">
-    <script type="application/ld+json" set:html={JSON.stringify({
-      "@context": "https://schema.org",
-      "@type": "HowTo",
-      "name": "카카오맵 맛집 리스트 만들고 공유하는 법",
-      "description": "카카오맵 검색으로 맛집을 담아 별점·리뷰를 남기고 함께 공유하는 방법",
-      "url": siteUrl + "/guide/kakaomap-restaurant-list",
-      "step": [
-        { "@type": "HowToStep", "name": "방 만들기", "text": "맛집 리스트를 담을 방을 만듭니다." },
-        { "@type": "HowToStep", "name": "카카오맵으로 식당 검색·추가", "text": "카카오맵 검색으로 식당을 찾아 추가하면 좌표까지 저장됩니다." },
-        { "@type": "HowToStep", "name": "별점·리뷰 남기기", "text": "즐겨찾기와 달리 방문 별점과 세부 평점을 남길 수 있습니다." },
-        { "@type": "HowToStep", "name": "리스트 공유하기", "text": "초대 링크나 공개 방으로 리스트를 친구와 공유합니다." }
-      ]
-    })} />
-    <script type="application/ld+json" set:html={JSON.stringify({
+    <script type="application/ld+json" set:html={jsonLd(guideArticle({
+      siteUrl,
+      path: PATH,
+      headline: '카카오맵 맛집 리스트 만들고 공유하는 법',
+      description: '카카오맵 검색으로 맛집을 담아 별점·리뷰를 남기고 함께 공유하는 방법',
+      ...GUIDE_DATES[PATH],
+    }))} />
+    <script type="application/ld+json" set:html={jsonLd({
       "@context": "https://schema.org",
       "@type": "BreadcrumbList",
       "itemListElement": [
         { "@type": "ListItem", "position": 1, "name": "홈", "item": siteUrl },
-        { "@type": "ListItem", "position": 2, "name": "가이드", "item": siteUrl + "/guide/kakaomap-restaurant-list" },
+        { "@type": "ListItem", "position": 2, "name": "가이드", "item": siteUrl + "/guide" },
         { "@type": "ListItem", "position": 3, "name": "카카오맵 맛집 리스트 만들기", "item": siteUrl + "/guide/kakaomap-restaurant-list" },
       ]
     })} />
   </Fragment>
 
-  <div class="guide-page">
+  <article class="guide-page">
     <nav class="guide-breadcrumb">
-      <a href="/">홈</a> &rsaquo; <span>가이드</span> &rsaquo; <span>카카오맵 맛집 리스트 만들기</span>
+      <a href="/">홈</a> &rsaquo; <a href="/guide">가이드</a> &rsaquo; <span>카카오맵 맛집 리스트 만들기</span>
     </nav>
 
     <section class="guide-hero">
@@ -46,7 +45,10 @@ const apiUrl = import.meta.env.PUBLIC_API_URL || 'http://localhost:4000';
         카카오맵 즐겨찾기는 혼자만 보고 별점도 못 남깁니다. 카카오맵 검색으로 맛집을 담아
         <strong>별점·리뷰를 기록하고 친구와 공유</strong>하는 방법을 정리했습니다.
       </p>
+      <GuideDate path={PATH} />
     </section>
+
+    <PasteListBox source="guide_kakaomap-restaurant-list" />
 
     <section class="guide-section">
       <h2>카카오맵 즐겨찾기의 아쉬운 점</h2>
@@ -117,7 +119,7 @@ const apiUrl = import.meta.env.PUBLIC_API_URL || 'http://localhost:4000';
       <a href="/guide/restaurant-map-share">🗺️ 맛집 공유지도 만드는 법</a>
       <a href="/guide/friends-restaurant-share">👥 친구끼리 맛집 공유하는 법</a>
     </nav>
-  </div>
+  </article>
 </BaseLayout>
 
 <style is:global>

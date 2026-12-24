@@ -10,14 +10,17 @@
  */
 export const INVITE_REQUIRED_SINCE = new Date('2026-11-09T06:00:00Z');
 
-/** 혼자인 방에서 초대 없이 기록할 수 있는 식당 수 (위시리스트 포함) */
+/**
+ * 혼자인 방에서 초대 없이 기록할 수 있는 "가본 식당" 수.
+ * 위시리스트는 세지 않는다 — 모아둔 맛집을 한 번에 옮겨오는 기능(/start)이 3곳에서 막히면 안 된다.
+ */
 export const SOLO_RESTAURANT_LIMIT = 3;
 
 /** 함께 쓴다고 보는 최소 멤버 수 */
 export const MIN_MEMBERS_TO_RECORD = 2;
 
 /**
- * 혼자서 더 추가할 수 있는 식당 수. 게이트 대상이 아니면(이전에 만든 방, 2명 이상) null.
+ * 혼자서 더 추가할 수 있는 식당 수. restaurantCount 는 위시리스트를 뺀 수다. 게이트 대상이 아니면(이전에 만든 방, 2명 이상) null.
  * 0이면 초대가 필요하다.
  */
 export function soloRestaurantsLeft(

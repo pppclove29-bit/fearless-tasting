@@ -369,6 +369,20 @@ export async function fetchInquiries(): Promise<Inquiry[]> {
 
 // ─── 방 관련 ───
 
+/** 붙여넣은 식당 이름들을 위시리스트로 한 번에 저장. 이미 있는 이름은 서버가 건너뛴다 */
+export async function importWishlist(
+  roomId: string,
+  names: string[],
+): Promise<{ created: number; skipped: number }> {
+  const res = await apiFetch(`${API_BASE}/rooms/${roomId}/wishlist/import`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ names }),
+  });
+  await throwIfNotOk(res, '목록을 저장하지 못했습니다.');
+  return res.json();
+}
+
 /** 내 방 목록 */
 export async function fetchMyRooms(): Promise<RoomListItem[]> {
   const res = await apiFetch(`${API_BASE}/rooms`);

@@ -1,11 +1,12 @@
 ---
 import BaseLayout from '@/layouts/BaseLayout.astro';
+import { jsonLd } from '@/lib/json-ld';
 import AdSlot from '@/components/AdSlot.astro';
 ---
 
 <BaseLayout title="맛집 기록 방법 · 맛집리스트 정리 앱 소개 | 무모한 시식가" description="맛집 기록 방법부터 맛집리스트 정리까지. 무모한 시식가는 친구·연인·가족끼리 비공개 방에서 다녀온 맛집과 솔직한 리뷰를 공유하는 프라이빗 맛집 리뷰 플랫폼입니다. 방문 통계·취향 분석·템플릿까지 무료." ogImageAlt="무모한 시식가 서비스 소개 — 맛집 기록 방법과 맛집리스트 정리 플랫폼">
   <Fragment slot="head">
-    <script type="application/ld+json" set:html={JSON.stringify({
+    <script type="application/ld+json" set:html={jsonLd({
       "@context": "https://schema.org",
       "@type": "AboutPage",
       "name": "무모한 시식가 소개",
@@ -13,7 +14,7 @@ import AdSlot from '@/components/AdSlot.astro';
       "url": (Astro.site ?? Astro.url.origin).toString().replace(/\/$/, '') + "/about",
       "keywords": "맛집 기록 방법, 맛집리스트 정리, 맛집리스트 템플릿, 프라이빗 맛집 리뷰, 맛집 공유 사이트, 커플 맛집 기록, 맛집 리스트 관리",
     })} />
-    <script type="application/ld+json" set:html={JSON.stringify({
+    <script type="application/ld+json" set:html={jsonLd({
       "@context": "https://schema.org",
       "@type": "BreadcrumbList",
       "itemListElement": [

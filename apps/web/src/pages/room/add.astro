@@ -521,6 +521,7 @@ import BaseLayout from '@/layouts/BaseLayout.astro';
   } from '@/lib/api';
   import type { AuthUser, RoomDetailResponse, CategoryPublic, RecordRestaurantInput } from '@/lib/api';
   import { maybeRequestPushAfterCommit } from '@/lib/push-onboard';
+  import { trackEvent } from '@/lib/analytics';
 
   function initAddPage() {
     const loadingMsg = document.getElementById('loading-msg');
@@ -582,6 +583,9 @@ import BaseLayout from '@/layouts/BaseLayout.astro';
     const hasKakaoMap = !!kakaoMapKey;
     const waitOptions = ['없음','~10분','~30분','~1시간','1시간+'];
     const today = new Date().toISOString().split('T')[0];
+
+    // 완료는 review_created 로 잡힌다. 이 둘의 비율이 기록 폼 이탈률이다
+    trackEvent('record_form_opened', { room_id: room.id, existing_place: !!existingRestId, from_wishlist: fromWishlist });
 
     const isExisting = !!existingRestId;
     let currentStep = isExisting ? 2 : 1;

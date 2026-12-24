@@ -1,6 +1,7 @@
 import { defineConfig } from 'astro/config';
 import sitemap from '@astrojs/sitemap';
 import cloudflare from '@astrojs/cloudflare';
+import { GUIDE_DATES } from './src/lib/guide-dates.mjs';
 
 export default defineConfig({
   site: process.env.SITE_URL || 'http://localhost:4321',
@@ -29,11 +30,14 @@ export default defineConfig({
           !path.startsWith('/404') &&
           !path.startsWith('/map') &&
           !path.startsWith('/privacy') &&
-          !path.startsWith('/cs')
+          !path.startsWith('/cs') &&
+          !path.startsWith('/start')
         );
       },
       serialize: (item) => {
         const url = item.url;
+        const guide = GUIDE_DATES[new URL(url).pathname];
+        if (guide) item.lastmod = guide.modified;
         if (url.endsWith('/') || url.endsWith('/about')) {
           item.priority = 1.0;
           item.changefreq = 'weekly';

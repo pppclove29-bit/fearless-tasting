@@ -2384,7 +2384,7 @@ import BaseLayout from '@/layouts/BaseLayout.astro';
             <h2>${detail.isClosed ? '<span class="closed-badge">폐점</span> ' : ''}${escapeHtml(detail.name)}</h2>
             <div class="detail-address">${escapeHtml(detail.address)}</div>
             <div class="detail-meta">
-              <span class="category-badge">${escapeHtml(detail.category)}</span>
+              ${detail.category ? `<span class="category-badge">${escapeHtml(detail.category)}</span>` : ''}
               ${detail.isWishlist ? '<span class="wishlist-badge-inline">가고 싶은 식당</span>' : ''}
               <span class="detail-actions">${restMenuHtml}</span>
             </div>

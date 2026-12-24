@@ -101,6 +101,7 @@ import BaseLayout from '@/layouts/BaseLayout.astro';
         <span class="empty-text">참여 중인 방이 없습니다</span>
         <span class="empty-sub">우측 상단 "+ 방 만들기" 버튼으로 방을 만들거나 초대받은 방에 입장하세요</span>
         <button type="button" class="empty-cta" id="empty-create-btn">+ 첫 방 만들기</button>
+        <a href="/start" class="empty-sub">모아둔 맛집이 있다면 한 번에 붙여넣기</a>
       </p>
     </div>
   </div>
@@ -775,9 +776,9 @@ import BaseLayout from '@/layouts/BaseLayout.astro';
           } catch { /* 투표 시드 실패는 방 생성 성공에 영향 없음 */ }
         }
 
-        // 생성 직후 방으로 이동 + 초대 유도(created=1) — 혼자 방 이탈 방지, 초대 훅 노출
+        // 생성 직후 방으로 이동. 빈 방에서는 초대보다 첫 식당 추가를 먼저 권한다 (room.astro 빈 화면)
         if (room) {
-          window.location.href = `/room?id=${room.id}&created=1`;
+          window.location.href = `/room?id=${room.id}`;
           return;
         }
         if (createNameInput) createNameInput.value = '';

@@ -1,5 +1,6 @@
 ---
 import BaseLayout from '@/layouts/BaseLayout.astro';
+import { jsonLd } from '@/lib/json-ld';
 const siteUrl = (Astro.site ?? Astro.url.origin).toString().replace(/\/$/, '');
 const apiUrl = import.meta.env.PUBLIC_API_URL || 'http://localhost:4000';
 ---
@@ -10,7 +11,7 @@ const apiUrl = import.meta.env.PUBLIC_API_URL || 'http://localhost:4000';
   ogImageAlt="커플 맛집 리스트 기록 — 무모한 시식가"
 >
   <Fragment slot="head">
-    <script type="application/ld+json" set:html={JSON.stringify({
+    <script type="application/ld+json" set:html={jsonLd({
       "@context": "https://schema.org",
       "@type": "WebPage",
       "name": "커플 맛집 리스트 정리하는 방법",
@@ -19,7 +20,7 @@ const apiUrl = import.meta.env.PUBLIC_API_URL || 'http://localhost:4000';
       "audience": { "@type": "Audience", "audienceType": "Couples" },
       "keywords": "커플 맛집 리스트, 데이트 맛집 기록, 커플 맛집 공유, 우리만의 맛집 리스트",
     })} />
-    <script type="application/ld+json" set:html={JSON.stringify({
+    <script type="application/ld+json" set:html={jsonLd({
       "@context": "https://schema.org",
       "@type": "BreadcrumbList",
       "itemListElement": [

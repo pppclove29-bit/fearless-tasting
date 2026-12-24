@@ -1,5 +1,6 @@
 ---
 import BaseLayout from '@/layouts/BaseLayout.astro';
+import { jsonLd } from '@/lib/json-ld';
 const siteUrl = (Astro.site ?? Astro.url.origin).toString().replace(/\/$/, '');
 const apiUrl = import.meta.env.PUBLIC_API_URL || 'http://localhost:4000';
 ---
@@ -10,7 +11,7 @@ const apiUrl = import.meta.env.PUBLIC_API_URL || 'http://localhost:4000';
   ogImageAlt="팀 점심 맛집 리스트 관리 — 무모한 시식가"
 >
   <Fragment slot="head">
-    <script type="application/ld+json" set:html={JSON.stringify({
+    <script type="application/ld+json" set:html={jsonLd({
       "@context": "https://schema.org",
       "@type": "WebPage",
       "name": "회사 점심 맛집 관리하는 방법",
@@ -19,7 +20,7 @@ const apiUrl = import.meta.env.PUBLIC_API_URL || 'http://localhost:4000';
       "audience": { "@type": "Audience", "audienceType": "Professionals" },
       "keywords": "회사 점심 맛집 관리, 팀 맛집 리스트 공유, 소모임 맛집 관리, 맛집 공유 앱 추천",
     })} />
-    <script type="application/ld+json" set:html={JSON.stringify({
+    <script type="application/ld+json" set:html={jsonLd({
       "@context": "https://schema.org",
       "@type": "BreadcrumbList",
       "itemListElement": [
