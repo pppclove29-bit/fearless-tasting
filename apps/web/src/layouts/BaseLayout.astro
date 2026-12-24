@@ -24,7 +24,8 @@ const siteOrigin = (Astro.site ?? Astro.url.origin).toString().replace(/\/$/, ''
 // 사이트맵과 같은 확장자 없는 주소여야 한다 (2026-08~11 동안 .html 로 나가던 문제).
 const canonicalPath = Astro.url.pathname.replace(/\/index\.html$/, '/').replace(/\.html$/, '');
 const canonicalURL = new URL(canonicalPath, siteOrigin);
-const fullTitle = `${title} | 무모한 시식가`;
+// 제목에 서비스 이름이 이미 있으면 뒤에 또 붙이지 않는다
+const fullTitle = title.includes('무모한 시식가') ? title : `${title} | 무모한 시식가`;
 const resolvedOgImage = ogImage
   ? new URL(ogImage, siteOrigin).href
   : `${siteOrigin}/og-image.png`;
@@ -77,13 +78,12 @@ const resolvedOgImage = ogImage
       "url": siteOrigin,
       "description": "친구, 연인, 가족끼리 프라이빗 맛집 리스트를 만들고 솔직한 리뷰를 공유하는 플랫폼",
       "inLanguage": "ko",
-      "alternateName": ["무식가", "무모한시식가", "Fearless Tasting"],
+      "alternateName": ["무모한시식가", "Fearless Tasting"],
       "keywords": "맛집 공유, 맛집 리뷰, 프라이빗 맛집 리스트, 커플 맛집 기록, 음식 리뷰 공유",
       "publisher": {
         "@type": "Organization",
         "@id": `${siteOrigin}/#organization`,
         "name": "무모한 시식가",
-        "alternateName": "무식가",
         "url": siteOrigin,
         "logo": { "@type": "ImageObject", "url": `${siteOrigin}/icons/icon-512.png` },
       },
@@ -223,7 +223,7 @@ const resolvedOgImage = ogImage
     <footer>
       <div class="footer-inner">
         <div class="footer-col footer-brand-col">
-          <a href="/" class="footer-brand">무모한 시식가 (무식가)</a>
+          <a href="/" class="footer-brand">무모한 시식가</a>
           <p class="footer-tagline">같이 먹은 맛집에 각자 별점을 남기는 비공개 기록장</p>
         </div>
         <div class="footer-col">
