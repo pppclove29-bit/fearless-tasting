@@ -1,11 +1,11 @@
 ---
 import BaseLayout from '@/layouts/BaseLayout.astro';
-import PasteListBox from '@/components/PasteListBox.astro';
+import QuickRateBox from '@/components/QuickRateBox.astro';
 ---
 
-<BaseLayout title="맛집 목록 가져오기" description="모아둔 맛집을 붙여넣어 우리만의 목록을 만드세요." noindex>
+<BaseLayout title="별점 저장" description="방금 매긴 별점을 저장하고 같이 먹은 사람을 초대하세요." noindex>
   <div class="start-page">
-    <div id="start-input" hidden><PasteListBox source="start" /></div>
+    <div id="start-input" hidden><QuickRateBox source="start" /></div>
     <div id="start-save" class="start-card" hidden>
       <h1 id="start-title"></h1>
       <p id="start-desc"></p>
@@ -26,15 +26,36 @@ import PasteListBox from '@/components/PasteListBox.astro';
     width: 100%; min-height: 48px; padding: 0.7rem 1rem; font: inherit; font-size: 0.95rem; font-weight: 700; cursor: pointer;
     background: transparent; color: var(--text-heading); border: 1px solid var(--border-mid); border-radius: 10px; overflow-wrap: anywhere;
   }
-  .start-card :global(.start-btn.primary) { background: var(--text-heading); color: var(--bg); border-color: var(--text-heading); }
   #start-retry { margin-top: 1.1rem; }
 </style>
 
 <script>
-  import { createRoom, fetchCurrentUser, fetchMyRooms, importWishlist } from '@/lib/api';
-  import { clearPending, loadPending, savePending } from '@/lib/paste-list';
-  import type { PendingList } from '@/lib/paste-list';
+  import { createRoom, createRoomRecord, fetchCurrentUser, fetchMyRooms, RestaurantDuplicateError } from '@/lib/api';
+  import { clearPending, loadPending, savePending } from '@/lib/pending-rating';
+  import type { PendingRating } from '@/lib/pending-rating';
   import { trackEvent } from '@/lib/analytics';
+
+  function today(): string {
+    const d = new Date();
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+  }
+
+  /** 별점만 받았으므로 재방문 의사는 별점에서 정한다 (기본값 "또 가고 싶어요"가 낮은 별점에 붙지 않게) */
+  function revisitFrom(rating: number): number {
+    return Math.min(5, Math.max(1, Math.round(rating)));
+  }
+
+  async function record(roomId: string, p: PendingRating) {
+    const visit = { visitedAt: today() };
+    const review = { rating: p.rating, content: '', wouldRevisit: revisitFrom(p.rating) };
+    try {
+      await createRoomRecord(roomId, { restaurant: p.place, visit, review });
+    } catch (err) {
+      // 방에 이미 있는 식당이면 새 방문으로 기록한다
+      if (!(err instanceof RestaurantDuplicateError)) throw err;
+      await createRoomRecord(roomId, { restaurantId: err.existingId, clearWishlist: err.isWishlist, visit, review });
+    }
+  }
 
   async function initStartPage() {
     const inputWrap = document.getElementById('start-input');
@@ -45,15 +66,6 @@ import PasteListBox from '@/components/PasteListBox.astro';
     const roomsEl = document.getElementById('start-rooms')!;
     const retry = document.getElementById('start-retry') as HTMLButtonElement;
 
-    const params = new URLSearchParams(location.search);
-    const roomParam = params.get('roomId');
-    const pending = params.get('save') === '1' ? loadPending() : null;
-    if (!pending) {
-      if (roomParam) inputWrap.querySelector<HTMLElement>('[data-paste-box]')!.dataset.roomId = roomParam;
-      inputWrap.hidden = false;
-      return;
-    }
-
     function show(heading: string, text: string) {
       title.textContent = heading;
       desc.textContent = text;
@@ -62,19 +74,19 @@ import PasteListBox from '@/components/PasteListBox.astro';
       card!.hidden = false;
     }
 
-    async function save(list: PendingList, targetRoomId: string | null) {
-      show(`맛집 ${list.names.length}곳을 저장하는 중이에요`, '잠시만 기다려 주세요.');
+    async function save(p: PendingRating, targetRoomId: string | null) {
+      show('별점을 저장하는 중이에요', '잠시만 기다려 주세요.');
       try {
-        let roomId = targetRoomId ?? list.roomId;
+        let roomId = targetRoomId ?? p.roomId;
         if (!roomId) {
-          const room = await createRoom('내 맛집 리스트', { maxMembers: 8, tabWishlistEnabled: true, tabRegionEnabled: true });
+          const room = await createRoom('우리 맛집', { maxMembers: 8, tabWishlistEnabled: true, tabRegionEnabled: true });
           roomId = room.id;
-          savePending({ ...list, roomId });
+          savePending({ ...p, roomId });
         }
-        const { created, skipped } = await importWishlist(roomId, list.names);
-        trackEvent('paste_saved', { source: list.source, place_count: created, new_room: !targetRoomId });
+        await record(roomId, p);
+        trackEvent('rate_saved', { source: p.source, rating: p.rating, new_room: !targetRoomId });
         clearPending();
-        location.replace(`/room?id=${encodeURIComponent(roomId)}&tab=wishlist&imported=${created}&skipped=${skipped}`);
+        location.replace(`/room?id=${encodeURIComponent(roomId)}&rated=1`);
       } catch (err) {
         show('저장하지 못했어요', err instanceof Error ? err.message : '잠시 뒤에 다시 시도해 주세요.');
         retry.hidden = false;
@@ -83,34 +95,35 @@ import PasteListBox from '@/components/PasteListBox.astro';
     }
 
     async function start() {
-      const list = loadPending();
-      if (!list) {
-        location.replace('/start');
+      const p = loadPending();
+      if (!p) {
+        card!.hidden = true;
+        inputWrap!.hidden = false;
         return;
       }
-      show('목록을 불러오는 중이에요', '');
+      show(`${p.place.name}, ${p.rating}점`, '저장할 준비를 하고 있어요.');
       const user = await fetchCurrentUser();
       if (!user) {
-        localStorage.setItem('login_redirect', location.pathname + location.search);
+        localStorage.setItem('login_redirect', '/start');
         location.replace('/login');
         return;
       }
-      if (roomParam || list.roomId) return save(list, roomParam);
+      if (p.roomId) return save(p, null);
 
-      // 위시리스트 탭을 끈 방에 넣으면 저장한 목록이 보이지 않으므로 고르지 못하게 한다
-      const rooms = (await fetchMyRooms()).filter((r) => r.tabWishlistEnabled);
-      if (rooms.length === 0) return save(list, null);
+      // 혼자 한도를 채운 방에는 새 식당을 넣을 수 없으므로 보여주지 않는다
+      const rooms = (await fetchMyRooms()).filter((r) => !r.inviteRequired);
+      if (rooms.length === 0) return save(p, null);
 
-      show(`맛집 ${list.names.length}곳을 어디에 담을까요?`, '');
-      const option = (label: string, id: string | null, primary = false) => {
+      show(`${p.place.name}, ${p.rating}점`, '어느 방에 저장할까요?');
+      const option = (label: string, id: string | null) => {
         const button = document.createElement('button');
         button.type = 'button';
-        button.className = primary ? 'start-btn primary' : 'start-btn';
+        button.className = 'start-btn';
         button.textContent = label;
-        button.addEventListener('click', () => void save(list, id));
+        button.addEventListener('click', () => void save(p, id));
         return button;
       };
-      roomsEl.replaceChildren(option('새 목록 만들기', null, true), ...rooms.map((r) => option(r.name, r.id)));
+      roomsEl.replaceChildren(...rooms.map((r) => option(r.name, r.id)), option('+ 새 방에 저장', null));
       roomsEl.hidden = false;
     }
 

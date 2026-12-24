@@ -15,7 +15,7 @@
 
 ## 지금 저장하는 것 (위반 소지)
 
-식당 등록(위저드·방 화면 검색·추천의 위시리스트 담기)에서 카카오 장소 검색 결과의
+식당 등록(위저드·방 화면 검색·추천의 위시리스트 담기·가입 전 별점 `/start`)에서 카카오 장소 검색 결과의
 `place_name`, `address_name`, `x`, `y`를 `RoomRestaurant.name/address/province/city/neighborhood/latitude/longitude`에 그대로 저장한다.
 좌표를 쓰는 곳: 방 지도·지역 탭·근처 위시리스트 배너(room.astro), 식당 상세 지도(restaurant.astro),
 "오늘 뭐 먹지?" 방향·거리 계산(lib/recommend*.ts), 공개 방 페이지.
@@ -37,7 +37,7 @@
    - VWorld 지오코더: https://www.vworld.kr (무료, 일 4만 건)
 2. API에 `/geo/resolve` 추가: 카카오 장소 → 공공 API로 주소·좌표 조회 (키는 서버 환경변수, 프런트 노출 금지)
 3. 스키마: `RoomRestaurant.placeUrl` 추가 (`kakaoPlaceId`는 Post 쪽에 이미 있음 — RoomRestaurant에도 추가). 둘 다 nullable이라 `db push`로 데이터 손실 없음
-4. 등록 경로 3곳이 카카오 주소·좌표 대신 2의 결과를 저장하도록 변경
+4. 등록 경로 4곳이 카카오 주소·좌표 대신 2의 결과를 저장하도록 변경
 5. **기존 데이터 이관**: 운영 204곳의 주소 문자열을 공공 API로 다시 조회해 주소·좌표를 덮어쓴다
    (1회성 스크립트, 실패 건은 좌표 null로 두고 목록에 남김). 실행 전 백업
 6. 공개 방 페이지(현재 숨김)도 같은 데이터만 쓰는지 확인

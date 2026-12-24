@@ -2357,7 +2357,6 @@ import BaseLayout from '@/layouts/BaseLayout.astro';
   }
 
   .empty-state-cta:hover { opacity: 0.85; }
-  .empty-state-link { display: inline-block; margin-top: 0.4rem; padding: 0.6rem 0.8rem; font-size: 0.85rem; color: var(--text-sub); text-decoration: underline; text-underline-offset: 3px; }
 
   /* Notion식 공유 팝오버 */
   .share-popover {
@@ -5412,8 +5411,7 @@ import BaseLayout from '@/layouts/BaseLayout.astro';
           <div class="empty-state">
             <div class="empty-state-icon">&#x1F49B;</div>
             <div class="empty-state-title">아직 가고 싶은 식당이 없어요</div>
-            <div class="empty-state-desc">메모장이나 단톡방에 적어둔 맛집을<br/>한 번에 옮겨올 수 있어요.</div>
-            <a href="/start?roomId=${currentRoom.id}" class="empty-state-link">모아둔 맛집 한 번에 붙여넣기</a>
+            <div class="empty-state-desc">친구가 추천한 곳이나 저장해둔 맛집을<br/>"+ 위시리스트 등록"으로 모아보세요.</div>
           </div>`;
       }
       return;
@@ -5819,7 +5817,6 @@ import BaseLayout from '@/layouts/BaseLayout.astro';
             <div class="empty-state-title">첫 맛집을 넣어볼까요?</div>
             <div class="empty-state-desc">최근에 갔던 곳 하나면 충분해요.<br/>별점만 눌러도 기록이 끝나요.</div>
             <a href="/room/add?roomId=${currentRoom.id}" class="empty-state-cta">+ 다녀온 식당 기록하기</a>
-            ${currentRoom.tabWishlistEnabled ? `<a href="/start?roomId=${currentRoom.id}" class="empty-state-link">모아둔 맛집 한 번에 붙여넣기</a>` : ''}
           </div>`;
       }
       return;
@@ -6783,14 +6780,10 @@ import BaseLayout from '@/layouts/BaseLayout.astro';
         if (btn) btn.click();
       }
 
-      // 붙여넣기 저장 직후(/start) 결과 안내. 새로고침하면 다시 뜨지 않게 주소에서 지운다
-      const imported = params.get('imported');
-      if (imported !== null) {
-        const n = Number(imported) || 0;
-        const skipped = Number(params.get('skipped')) || 0;
-        const skippedText = skipped > 0 ? ` 이미 있던 ${skipped}곳은 건너뛰었어요.` : '';
-        showToast(n > 0 ? `맛집 ${n}곳을 담았어요.${skippedText}` : '이미 모두 담겨 있는 맛집이에요.', n > 0 ? 'success' : 'info');
-        history.replaceState(history.state, '', `/room?id=${encodeURIComponent(id)}&tab=wishlist`);
+      // 로그인 전에 매긴 별점을 저장한 직후(/start) 안내. 새로고침하면 다시 뜨지 않게 주소에서 지운다
+      if (params.get('rated') === '1') {
+        showToast('별점을 저장했어요. 같이 먹은 사람도 불러보세요.', 'success');
+        history.replaceState(history.state, '', `/room?id=${encodeURIComponent(id)}`);
       }
     } catch (err) {
       console.error('[room] load failed:', err);

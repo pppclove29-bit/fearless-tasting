@@ -4,7 +4,7 @@ import '@/styles/guide.css';
 import GuideDate from '@/components/GuideDate.astro';
 import { GUIDE_DATES } from '@/lib/guide-dates.mjs';
 import { guideArticle, jsonLd } from '@/lib/json-ld';
-import PasteListBox from '@/components/PasteListBox.astro';
+import QuickRateBox from '@/components/QuickRateBox.astro';
 const siteUrl = (Astro.site ?? Astro.url.origin).toString().replace(/\/$/, '');
 const PATH = '/guide/how-to-record';
 const apiUrl = import.meta.env.PUBLIC_API_URL || 'http://localhost:4000';
@@ -49,7 +49,7 @@ const apiUrl = import.meta.env.PUBLIC_API_URL || 'http://localhost:4000';
       <GuideDate path={PATH} />
     </section>
 
-    <PasteListBox source="guide_how-to-record" />
+    <QuickRateBox source="guide_how-to-record" />
 
     <section class="guide-section">
       <h2>맛집 기록, 왜 필요한가요?</h2>

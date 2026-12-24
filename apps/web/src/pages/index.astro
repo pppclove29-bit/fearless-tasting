@@ -2,7 +2,7 @@
 import BaseLayout from '@/layouts/BaseLayout.astro';
 import { jsonLd } from '@/lib/json-ld';
 import { icon } from '@/lib/icons';
-import PasteListBox from '@/components/PasteListBox.astro';
+import QuickRateBox from '@/components/QuickRateBox.astro';
 
 const apiUrl = import.meta.env.PUBLIC_API_URL || 'http://localhost:4000';
 
@@ -15,8 +15,8 @@ const starWidth = (stars: number) => `width:${(stars / 5) * 100}%`;
 ---
 
 <BaseLayout
-  title="무모한 시식가 — 맛집 기록 · 맛집리스트 정리 앱"
-  description="무모한 시식가는 친구·연인·가족끼리 비공개 방에서 다녀온 맛집을 기록하고 솔직한 리뷰를 나누는 프라이빗 맛집 리뷰 플랫폼입니다. 방문 기록·평점 통계·재방문 추천까지 무료로 시작."
+  title="무식가 — 맛집 기록 · 맛집리스트 정리 앱"
+  description="무식가(무모한 시식가)는 친구·연인·가족끼리 비공개 방에서 다녀온 맛집을 기록하고 솔직한 리뷰를 나누는 프라이빗 맛집 리뷰 플랫폼입니다. 방문 기록·평점 통계·재방문 추천까지 무료로 시작."
   ogImageAlt="무모한 시식가 — 맛집 기록·맛집리스트 정리 앱"
 >
   <Fragment slot="head">
@@ -104,9 +104,14 @@ const starWidth = (stars: number) => `width:${(stars / 5) * 100}%`;
       <div class="hero-copy">
         <h1 class="hero-title">같이 먹은 맛집,<br/>별점은 각자</h1>
         <p class="hero-sub">
-          친구·연인·가족끼리만 보는 비공개 맛집 기록장이에요.
+          무식가는 친구·연인·가족끼리만 보는 비공개 맛집 기록장이에요.
           같은 식당에 각자 점수를 남기고, 다음에 갈 곳을 정할 때 다시 꺼내 보세요.
         </p>
+      </div>
+
+      <div class="hero-rate"><QuickRateBox source="home" /></div>
+
+      <div class="hero-start">
         <div class="hero-cta-group login-only-cta">
           <a href={`${apiUrl}/auth/kakao`} class="hero-cta hero-cta-kakao">카카오로 시작하기</a>
           <a href={`${apiUrl}/auth/naver`} class="hero-cta hero-cta-naver"><span class="naver-logo">N</span>네이버로 시작하기</a>
@@ -144,10 +149,8 @@ const starWidth = (stars: number) => `width:${(stars / 5) * 100}%`;
       </figure>
     </section>
 
-    <PasteListBox source="home" />
-
     <section class="why-section">
-      <h2 class="section-title">왜 무모한 시식가인가요?</h2>
+      <h2 class="section-title">왜 무식가인가요?</h2>
       <div class="why-grid">
         <article class="why-card">
           <div class="why-icon" set:html={icon('lock', 24)} />
@@ -167,7 +170,7 @@ const starWidth = (stars: number) => `width:${(stars / 5) * 100}%`;
         <article class="why-card">
           <div class="why-icon" set:html={icon('repeat', 24)} />
           <h3>재방문할 맛집 자동 추천</h3>
-          <p>오래 안 간 고평점 식당, 가까운 위시리스트를 자동으로 띄워줍니다. "어디 갈지 모를 때" 무모한 시식가가 우리 방의 맛집 중에서 골라드려요.</p>
+          <p>오래 안 간 고평점 식당, 가까운 위시리스트를 자동으로 띄워줍니다. "어디 갈지 모를 때" 무식가가 우리 방의 맛집 중에서 골라드려요.</p>
         </article>
       </div>
     </section>
@@ -294,10 +297,16 @@ const starWidth = (stars: number) => `width:${(stars / 5) * 100}%`;
   .hero {
     display: grid;
     grid-template-columns: 1fr minmax(0, 400px);
-    align-items: center;
-    gap: 3rem;
-    padding: 3rem 0 3.5rem;
+    grid-template-areas: 'copy example' 'start example' 'rate rate';
+    column-gap: 3rem;
+    padding: 3rem 0 2rem;
   }
+
+  /* 문서 순서는 모바일 기준(소개 → 체험 → 로그인 → 예시), PC에서는 grid-area 로 배치한다 */
+  .hero-copy { grid-area: copy; align-self: end; }
+  .hero-start { grid-area: start; align-self: start; }
+  .hero-example { grid-area: example; align-self: center; }
+  .hero-rate { grid-area: rate; margin-top: 3rem; }
 
   .hero-title {
     font-size: 2.75rem;
@@ -317,8 +326,8 @@ const starWidth = (stars: number) => `width:${(stars / 5) * 100}%`;
     word-break: keep-all;
   }
 
-  .hero-copy .hero-cta-group { flex-direction: row; flex-wrap: wrap; align-items: stretch; }
-  .hero-copy .hero-cta { min-width: 0; padding: 0.85rem 1.5rem; }
+  .hero-start .hero-cta-group { flex-direction: row; flex-wrap: wrap; align-items: stretch; }
+  .hero-start .hero-cta { min-width: 0; padding: 0.85rem 1.5rem; }
 
   .hero-example {
     margin: 0;
@@ -506,15 +515,17 @@ const starWidth = (stars: number) => `width:${(stars / 5) * 100}%`;
   }
 
   @media (max-width: 800px) {
-    .hero { grid-template-columns: minmax(0, 1fr); gap: 1.5rem; padding: 0.75rem 0 2rem; }
+    .hero { grid-template-columns: minmax(0, 1fr); grid-template-areas: 'copy' 'rate' 'start' 'example'; row-gap: 1.1rem; padding: 0.75rem 0 2rem; }
+    .hero-rate { margin-top: 0; }
+    .hero-rate :global(.rate-box) { margin-bottom: 0; }
     .hero-title { font-size: 2.1rem; margin-bottom: 0.7rem; }
-    .hero-sub { font-size: 0.95rem; line-height: 1.6; margin-bottom: 1.1rem; }
-    .hero-copy .hero-cta-group { flex-wrap: nowrap; }
-    .hero-copy .hero-cta { flex: 1; padding: 0.85rem 0.5rem; font-size: 0.9rem; white-space: nowrap; }
+    .hero-sub { font-size: 0.95rem; line-height: 1.6; margin-bottom: 0; }
+    .hero-start .hero-cta-group { flex-wrap: nowrap; }
+    .hero-start .hero-cta { flex: 1; padding: 0.85rem 0.5rem; font-size: 0.9rem; white-space: nowrap; }
   }
 
   @media (max-width: 370px) {
-    .hero-copy .hero-cta-group { flex-direction: column; }
+    .hero-start .hero-cta-group { flex-direction: column; }
   }
 
   /* ─── 대시보드 (방 목록) ─── */

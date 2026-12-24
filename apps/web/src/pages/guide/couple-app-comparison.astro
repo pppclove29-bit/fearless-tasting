@@ -1,7 +1,7 @@
 ---
 import BaseLayout from '@/layouts/BaseLayout.astro';
 import '@/styles/guide.css';
-import PasteListBox from '@/components/PasteListBox.astro';
+import QuickRateBox from '@/components/QuickRateBox.astro';
 import GuideDate from '@/components/GuideDate.astro';
 import { GUIDE_DATES } from '@/lib/guide-dates.mjs';
 import { guideArticle, jsonLd } from '@/lib/json-ld';
@@ -78,7 +78,7 @@ const apiUrl = import.meta.env.PUBLIC_API_URL || 'http://localhost:4000';
       </div>
     </section>
 
-    <PasteListBox source="guide_couple-app-comparison" />
+    <QuickRateBox source="guide_couple-app-comparison" />
 
     <section class="guide-section">
       <h2>노션 — 정리력은 최고, 실사용은 귀찮음</h2>

@@ -1,0 +1,205 @@
+---
+/**
+ * 가게 하나를 검색해 별점을 매겨보는 상자. 로그인 없이 쓸 수 있고, 저장할 때만 로그인한다 (/start).
+ * source 는 어느 페이지에서 썼는지 (GA4 rate_* 이벤트).
+ */
+interface Props {
+  source: string;
+}
+const { source } = Astro.props;
+---
+
+<section class="rate-box" data-rate-box data-source={source} aria-labelledby="rate-title">
+  <h2 id="rate-title">최근에 어디서 먹었어요?</h2>
+  <p class="rate-sub">가게를 찾아 별점을 매겨보세요. 로그인은 저장할 때만 해요.</p>
+  <div data-rate-search>
+    <input type="search" data-rate-input placeholder="가게 이름 (예: 을밀대 마포)" aria-label="가게 이름" autocomplete="off" maxlength="60" enterkeyhint="search" />
+    <p class="rate-status" data-rate-status role="status" hidden></p>
+    <ul class="rate-results" data-rate-results hidden></ul>
+  </div>
+  <div class="rate-picked" data-rate-picked hidden>
+    <div class="rate-place">
+      <div>
+        <p class="rate-name" data-rate-name tabindex="-1"></p>
+        <p class="rate-meta" data-rate-meta></p>
+      </div>
+      <button type="button" class="rate-change" data-rate-change>바꾸기</button>
+    </div>
+    <div class="rate-stars" role="group" aria-label="별점" data-rate-stars>
+      {[1, 2, 3, 4, 5].map((n) => (
+        <button type="button" data-star={n} aria-label={`${n}점`} aria-pressed="false">
+          <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87L18.18 22 12 18.27 5.82 22 7 14.14l-5-4.87 6.91-1.01L12 2z"/></svg>
+        </button>
+      ))}
+    </div>
+    <div data-rate-done hidden>
+      <p class="rate-result" data-rate-result role="status"></p>
+      <button type="button" class="rate-save" data-rate-save>저장하고 친구 점수 받기</button>
+      <p class="rate-note">비공개로 저장돼요. 초대한 사람만 볼 수 있어요.</p>
+    </div>
+  </div>
+</section>
+
+<style is:global>
+  .rate-box { background: var(--bg-card); border: 1px solid var(--border-mid); border-radius: 14px; padding: 1.25rem; margin: 0 0 1rem; text-align: left; }
+  .rate-box h2 { font-size: 1.1rem; font-weight: 800; color: var(--text-heading); margin: 0 0 0.3rem; letter-spacing: -0.01em; }
+  .rate-sub { font-size: 0.88rem; color: var(--text-sub); line-height: 1.6; margin: 0 0 0.8rem; word-break: keep-all; }
+  .rate-box input {
+    width: 100%; box-sizing: border-box; min-height: 50px; padding: 0 0.9rem; font: inherit; font-size: 1rem;
+    color: var(--text-heading); background: var(--bg); border: 1px solid var(--border-mid); border-radius: 10px;
+  }
+  .rate-box input:focus-visible { outline: 2px solid var(--text-heading); outline-offset: 1px; }
+  .rate-results[hidden], .rate-status[hidden] { display: none; }
+  .rate-status { margin: 0.7rem 0 0; font-size: 0.88rem; color: var(--text-sub); word-break: keep-all; }
+  .rate-results { list-style: none; margin: 0.5rem 0 0; padding: 0; border: 1px solid var(--border); border-radius: 10px; overflow: hidden; }
+  .rate-results li + li { border-top: 1px solid var(--border); }
+  .rate-results button { width: 100%; min-height: 56px; padding: 0.55rem 0.9rem; text-align: left; font: inherit; background: transparent; border: none; cursor: pointer; overflow-wrap: anywhere; }
+  .rate-results button:hover, .rate-results button:focus-visible { background: var(--bg-hover); }
+  .rate-results strong { display: block; font-size: 0.95rem; color: var(--text-heading); }
+  .rate-results span, .rate-meta { font-size: 0.82rem; color: var(--text-sub); }
+  .rate-place { display: flex; justify-content: space-between; align-items: flex-start; gap: 0.75rem; }
+  .rate-place > div { min-width: 0; overflow-wrap: anywhere; }
+  .rate-name { font-size: 1.1rem; font-weight: 800; color: var(--text-heading); outline: none; }
+  .rate-change { flex-shrink: 0; min-height: 44px; padding: 0 0.3rem; font: inherit; font-size: 0.85rem; color: var(--text-sub); background: none; border: none; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+  .rate-stars { display: flex; justify-content: center; gap: 0.15rem; margin: 0.9rem 0 0.4rem; }
+  .rate-stars button { width: 54px; height: 54px; padding: 7px; background: none; border: none; color: var(--border-mid); cursor: pointer; }
+  .rate-stars button.on { color: #f59e0b; }
+  .rate-stars button:focus-visible { outline: 2px solid var(--text-heading); border-radius: 8px; }
+  .rate-result { text-align: center; font-size: 0.98rem; font-weight: 700; color: var(--text-heading); margin: 0 0 0.9rem; word-break: keep-all; }
+  .rate-save { width: 100%; min-height: 50px; padding: 0.75rem; background: var(--text-heading); color: var(--bg); border: none; border-radius: 10px; font: inherit; font-size: 0.95rem; font-weight: 700; cursor: pointer; }
+  .rate-note { margin: 0.5rem 0 0; font-size: 0.8rem; color: var(--text-muted); text-align: center; }
+</style>
+
+<script>
+  import { lastCategory, searchEateries, toRestaurantInput } from '@/lib/kakao-places';
+  import type { KakaoPlace } from '@/lib/kakao-places';
+  import { savePending } from '@/lib/pending-rating';
+  import { trackEvent } from '@/lib/analytics';
+
+  const SEARCH_DELAY_MS = 350;
+
+  const describe = (p: KakaoPlace) => [lastCategory(p), p.road_address_name || p.address_name].filter(Boolean).join(' · ');
+
+  function initRateBox(box: HTMLElement) {
+    if (box.dataset.ready) return;
+    box.dataset.ready = '1';
+    const source = box.dataset.source ?? '';
+    const $ = <T extends HTMLElement>(name: string) => box.querySelector<T>(`[data-rate-${name}]`)!;
+    const input = $<HTMLInputElement>('input');
+    const status = $('status');
+    const results = $('results');
+    const stars = Array.from(box.querySelectorAll<HTMLButtonElement>('[data-star]'));
+    let picked: KakaoPlace | null = null;
+    let rating = 0;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    let latest = 0;
+    let searchTracked = false;
+
+    function say(text: string) {
+      status.textContent = text;
+      status.hidden = !text;
+    }
+
+    async function search() {
+      const query = input.value.trim();
+      const id = ++latest;
+      if (query.length < 2) {
+        results.hidden = true;
+        say('');
+        return;
+      }
+      if (results.hidden) say('찾는 중이에요');
+      const found = await searchEateries(query).catch(() => null);
+      if (id !== latest) return; // 더 새로운 검색이 있으면 늦게 온 결과는 버린다
+      if (!searchTracked) {
+        searchTracked = true;
+        trackEvent('rate_searched', { source, result_count: found?.length ?? -1 });
+      }
+      results.hidden = !found?.length;
+      if (found === null) return say('지금은 가게를 찾을 수 없어요. 잠시 뒤에 다시 해보세요.');
+      if (found.length === 0) return say('찾는 가게가 없어요. 이름을 줄이거나 지역을 같이 적어보세요.');
+      say('');
+      results.replaceChildren(
+        ...found.map((place) => {
+          const li = document.createElement('li');
+          const button = document.createElement('button');
+          button.type = 'button';
+          const name = document.createElement('strong');
+          name.textContent = place.place_name;
+          const meta = document.createElement('span');
+          meta.textContent = describe(place);
+          button.append(name, meta);
+          button.addEventListener('click', () => pick(place));
+          li.append(button);
+          return li;
+        }),
+      );
+    }
+
+    function pick(place: KakaoPlace) {
+      picked = place;
+      $('name').textContent = place.place_name;
+      $('meta').textContent = describe(place);
+      $('search').hidden = true;
+      $('picked').hidden = false;
+      setRating(0);
+      $('name').focus();
+      trackEvent('rate_picked', { source });
+    }
+
+    function setRating(value: number) {
+      rating = value;
+      stars.forEach((star, i) => {
+        star.classList.toggle('on', i < value);
+        star.setAttribute('aria-pressed', String(i + 1 === value));
+      });
+      $('done').hidden = value === 0;
+      $('result').textContent = value ? `내 점수는 ${value}점. 같이 먹은 사람은 몇 점일까요?` : '';
+    }
+
+    input.addEventListener('input', () => {
+      clearTimeout(timer);
+      // 검색어를 고치는 동안 이전 결과를 잘못 누르지 않게 바로 숨긴다
+      ++latest;
+      results.hidden = true;
+      say('');
+      timer = setTimeout(() => void search(), SEARCH_DELAY_MS);
+    });
+    input.addEventListener('keydown', (e) => {
+      if (e.key !== 'Enter' || e.isComposing) return;
+      clearTimeout(timer);
+      void search();
+    });
+    stars.forEach((star, i) => {
+      star.addEventListener('click', () => {
+        if (rating === 0) trackEvent('rate_given', { source, rating: i + 1 });
+        setRating(i + 1);
+      });
+    });
+    $('change').addEventListener('click', () => {
+      picked = null;
+      $('picked').hidden = true;
+      $('search').hidden = false;
+      input.select();
+    });
+    $('save').addEventListener('click', () => {
+      if (!picked || !rating) return;
+      trackEvent('rate_save_clicked', { source, rating });
+      if (savePending({ place: toRestaurantInput(picked), rating, source, savedAt: Date.now() })) {
+        location.href = '/start';
+      } else {
+        $('result').textContent = '이 브라우저에서는 저장할 수 없어요. 시크릿 모드라면 일반 창에서 다시 열어주세요.';
+      }
+    });
+
+    new IntersectionObserver((entries, observer) => {
+      if (!entries.some((e) => e.isIntersecting)) return;
+      observer.disconnect();
+      trackEvent('rate_viewed', { source });
+    }, { threshold: 0.5 }).observe(box);
+  }
+
+  document.addEventListener('astro:page-load', () => {
+    document.querySelectorAll<HTMLElement>('[data-rate-box]').forEach(initRateBox);
+  });
+</script>

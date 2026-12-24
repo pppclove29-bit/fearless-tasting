@@ -17,37 +17,10 @@ import {
   untriedCategories,
 } from './recommend';
 import { createRoomRestaurant, RestaurantDuplicateError, showToast } from './api';
+import { lastCategory, loadKakao, toRestaurantInput } from './kakao-places';
+import type { KakaoMaps, KakaoPlace } from './kakao-places';
 import { trackEvent } from './analytics';
 import { openExternal } from './native';
-
-interface KakaoPlace {
-  place_name: string;
-  category_name: string;
-  address_name: string;
-  road_address_name: string;
-  x: string;
-  y: string;
-  place_url: string;
-}
-
-interface KakaoPlaces {
-  keywordSearch(
-    q: string,
-    cb: (data: KakaoPlace[], status: string) => void,
-    opts: Record<string, string | number | object>,
-  ): void;
-  categorySearch(
-    code: string,
-    cb: (data: KakaoPlace[], status: string) => void,
-    opts: Record<string, string | number | object>,
-  ): void;
-}
-
-interface KakaoMaps {
-  load(cb: () => void): void;
-  LatLng: new (lat: number, lng: number) => object;
-  services: { Places: new () => KakaoPlaces; Status: { OK: string; ZERO_RESULT: string } };
-}
 
 export interface RecommendOptions {
   roomId: string;
@@ -68,63 +41,7 @@ const MODES: { mode: RecMode; label: string }[] = [
   { mode: 'new-direction', label: '🧭 안 가본 방향' },
 ];
 
-const PROVINCE: Record<string, string> = {
-  서울: '서울특별시',
-  부산: '부산광역시',
-  대구: '대구광역시',
-  인천: '인천광역시',
-  광주: '광주광역시',
-  대전: '대전광역시',
-  울산: '울산광역시',
-  세종: '세종특별자치시',
-  경기: '경기도',
-  강원: '강원특별자치도',
-  충북: '충청북도',
-  충남: '충청남도',
-  전북: '전북특별자치도',
-  전남: '전라남도',
-  경북: '경상북도',
-  경남: '경상남도',
-  제주: '제주특별자치도',
-};
-
 // ─── 카카오 장소 검색 ───
-
-let kakaoReady: Promise<KakaoMaps | null> | null = null;
-
-/** 카카오 지도 SDK 준비. 도메인 제한(앱 웹뷰 등)이나 로드 실패면 null — 무한 대기하지 않는다 */
-function loadKakao(timeoutMs = 6000): Promise<KakaoMaps | null> {
-  if (kakaoReady) return kakaoReady;
-  const ready = new Promise<KakaoMaps | null>((resolve) => {
-    const started = Date.now();
-    const tick = () => {
-      const maps = (window as unknown as { kakao?: { maps?: KakaoMaps } }).kakao?.maps;
-      if (maps?.load) {
-        // load 콜백이 안 오는 경우(서브모듈 로드 실패)도 타임아웃으로 끝낸다
-        const timer = setTimeout(
-          () => resolve(null),
-          Math.max(1000, timeoutMs - (Date.now() - started)),
-        );
-        maps.load(() => {
-          clearTimeout(timer);
-          resolve(maps.services ? maps : null);
-        });
-        return;
-      }
-      if (Date.now() - started > timeoutMs) {
-        resolve(null);
-        return;
-      }
-      setTimeout(tick, 150);
-    };
-    tick();
-  }).then((m) => {
-    if (!m) kakaoReady = null; // 다음에 다시 시도할 수 있게
-    return m;
-  });
-  kakaoReady = ready;
-  return ready;
-}
 
 function searchPlaces(
   maps: KakaoMaps,
@@ -144,12 +61,6 @@ function searchPlaces(
       places.keywordSearch(kind.keyword, done, { ...opts, category_group_code: group });
     else places.categorySearch(kind.category, done, opts);
   });
-}
-
-function lastCategory(p: KakaoPlace): string {
-  const parts = (p.category_name || '').split(' > ');
-  const last = parts[parts.length - 1] || '';
-  return last && last !== '음식점' ? last : '음식점';
 }
 
 // ─── 위치 ───
@@ -380,17 +291,9 @@ export function openRecommendSheet(opts: RecommendOptions): void {
 
   async function addToWishlist(place: KakaoPlace, btn: HTMLButtonElement) {
     btn.disabled = true;
-    const parts = place.address_name.split(' ').filter(Boolean);
     try {
       await createRoomRestaurant(opts.roomId, {
-        name: place.place_name,
-        address: place.address_name,
-        province: PROVINCE[parts[0] ?? ''] || parts[0] || '',
-        city: parts[1] || '',
-        neighborhood: parts[2] || '',
-        category: lastCategory(place),
-        latitude: Number(place.y) || undefined,
-        longitude: Number(place.x) || undefined,
+        ...toRestaurantInput(place),
         isWishlist: true,
         isClosed: false,
       } as Parameters<typeof createRoomRestaurant>[1]);
