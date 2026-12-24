@@ -1,5 +1,6 @@
 ---
 import BaseLayout from '@/layouts/BaseLayout.astro';
+import '@/styles/guide.css';
 import { jsonLd } from '@/lib/json-ld';
 const siteUrl = (Astro.site ?? Astro.url.origin).toString().replace(/\/$/, '');
 const apiUrl = import.meta.env.PUBLIC_API_URL || 'http://localhost:4000';
