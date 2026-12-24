@@ -1,5 +1,7 @@
 ---
 import BaseLayout from '@/layouts/BaseLayout.astro';
+import '@/styles/guide.css';
+import PasteListBox from '@/components/PasteListBox.astro';
 import GuideDate from '@/components/GuideDate.astro';
 import { GUIDE_DATES } from '@/lib/guide-dates.mjs';
 import { guideArticle, jsonLd } from '@/lib/json-ld';
@@ -39,16 +41,17 @@ const apiUrl = import.meta.env.PUBLIC_API_URL || 'http://localhost:4000';
 
     <section class="guide-hero">
       <span class="guide-badge">커플 맛집 앱 비교</span>
-      <h1>노션·구글맵·TimeTree 다 써보고<br/>내린 결론</h1>
+      <h1>맛집 기록 앱 5개 비교<br/>커플에게 맞는 앱은?</h1>
       <p class="guide-sub">
-        "커플끼리 맛집 저장하고 싶은데 뭐가 제일 좋을까?" 검색했을 때 흔히 추천되는 4개 앱을
-        각각 실제 써보고 목적별로 뭐가 맞는지 정리했습니다.
+        위치 저장은 구글맵, 자유로운 정리는 노션,
+        둘만의 별점과 방문 기록은 무모한 시식가가 잘 맞아요.
       </p>
       <GuideDate path={PATH} />
     </section>
 
     <section class="guide-section">
       <h2>한 장 비교표</h2>
+      <p class="compare-hint">옆으로 밀면 5개 앱을 모두 볼 수 있어요</p>
       <div class="compare-table-wrap">
         <table class="compare-table">
           <thead>
@@ -63,20 +66,22 @@ const apiUrl = import.meta.env.PUBLIC_API_URL || 'http://localhost:4000';
           </thead>
           <tbody>
             <tr><td>커플 공유</td><td>△ 협업 제한</td><td>○</td><td>◎</td><td>×</td><td class="highlight">◎</td></tr>
-            <tr><td>별점·세부 평점</td><td>× 직접 설계</td><td>×</td><td>×</td><td>△ 공개 리뷰</td><td class="highlight">◎ 5축 세부</td></tr>
-            <tr><td>방문 기록</td><td>△ 수동</td><td>×</td><td>△ 일정형</td><td>×</td><td class="highlight">◎ 자동</td></tr>
-            <tr><td>통계·분석</td><td>△ 수동 집계</td><td>×</td><td>×</td><td>×</td><td class="highlight">◎ 자동</td></tr>
+            <tr><td>별점·세부 평점</td><td>× 직접 설계</td><td>△ 공개 리뷰</td><td>×</td><td>△ 공개 리뷰</td><td class="highlight">◎ 5축 세부</td></tr>
+            <tr><td>방문 기록</td><td>△ 수동</td><td>×</td><td>△ 일정형</td><td>×</td><td class="highlight">◎</td></tr>
+            <tr><td>통계·분석</td><td>△ 수동 집계</td><td>×</td><td>×</td><td>×</td><td class="highlight">◎</td></tr>
             <tr><td>지도 기반 탐색</td><td>×</td><td>◎</td><td>×</td><td>◎</td><td class="highlight">○</td></tr>
             <tr><td>프라이빗</td><td>○</td><td>○</td><td>○</td><td>× 공개</td><td class="highlight">◎ 우리끼리</td></tr>
             <tr><td>초기 세팅 난이도</td><td>× DB 직접</td><td>◎ 즉시</td><td>○</td><td>◎</td><td class="highlight">◎ 템플릿</td></tr>
-            <tr><td>무료 제한</td><td>△ 블록 수</td><td>없음</td><td>없음</td><td>없음</td><td class="highlight">없음</td></tr>
+            <tr><td>무료 제한</td><td>△ 블록 수</td><td>없음</td><td>없음</td><td>없음</td><td class="highlight">혼자면 3곳, 둘부터 없음</td></tr>
           </tbody>
         </table>
       </div>
     </section>
 
+    <PasteListBox source="guide_couple-app-comparison" />
+
     <section class="guide-section">
-      <h2>📘 노션 — 정리력은 최고, 실사용은 귀찮음</h2>
+      <h2>노션 — 정리력은 최고, 실사용은 귀찮음</h2>
       <p>
         커스텀 DB로 "맛집 속성" 완벽히 짤 수 있다는 게 강점. 속성·뷰·템플릿 다 자유.
       </p>
@@ -91,12 +96,12 @@ const apiUrl = import.meta.env.PUBLIC_API_URL || 'http://localhost:4000';
     </section>
 
     <section class="guide-section">
-      <h2>🗺️ Google Maps 저장 리스트 — 제일 간편, 대신 데이터 없음</h2>
+      <h2>Google Maps 저장 리스트 — 제일 간편, 대신 데이터 없음</h2>
       <p>
         "저장" 버튼 하나로 리스트에 추가. 리스트 공유하면 상대도 볼 수 있음. 지도 기반이라 "근처 저장한 곳" 바로 보임.
       </p>
       <p>
-        <strong>한계</strong>: <strong>별점 못 남김, 리뷰 못 씀, 방문 기록 없음</strong>. "갔었나?" "맛있었나?" "또 갈까?"
+        <strong>한계</strong>: <strong>별점과 리뷰는 누구나 보는 공개 글로만 남김</strong>. 둘만 보는 별점이나 비교는 없음. "갔었나?" "맛있었나?" "또 갈까?"
         같은 질문에 답을 못 줌. 저장했던 곳은 영원히 "언젠가 갈 곳"으로 남음.
       </p>
       <p class="guide-quote">
@@ -105,7 +110,7 @@ const apiUrl = import.meta.env.PUBLIC_API_URL || 'http://localhost:4000';
     </section>
 
     <section class="guide-section">
-      <h2>📅 TimeTree — 일정 앱이지 맛집 앱이 아님</h2>
+      <h2>TimeTree — 일정 앱이지 맛집 앱이 아님</h2>
       <p>
         커플 공유 캘린더가 메인. 일정에 메모·댓글 달 수 있어서 "이 날 여기 가기로 함" 정도는 기록 가능.
       </p>
@@ -119,7 +124,7 @@ const apiUrl = import.meta.env.PUBLIC_API_URL || 'http://localhost:4000';
     </section>
 
     <section class="guide-section">
-      <h2>🔍 식신 — 발견용, 우리끼리 리스트 아님</h2>
+      <h2>식신 — 발견용, 우리끼리 리스트 아님</h2>
       <p>
         공개 리뷰 기반 맛집 발견 앱. 근처 인기 맛집 탐색하기 좋음.
       </p>
@@ -133,10 +138,10 @@ const apiUrl = import.meta.env.PUBLIC_API_URL || 'http://localhost:4000';
     </section>
 
     <section class="guide-section">
-      <h2>🍽️ 무모한 시식가 — 우리끼리 + 리뷰 + 통계 + 제로 세팅</h2>
+      <h2>무모한 시식가 — 우리끼리 + 리뷰 + 통계 + 제로 세팅</h2>
       <p>
         커플 전용 방 만들고, 다녀온 식당 검색·등록, 별점과 세부 평점(맛/가성비/서비스/청결/접근성)까지 1분 안에 기록.
-        우리 커플만 보는 리스트. 공개 전환도 가능.
+        우리 커플만 보는 리스트. 무료이고, 혼자서는 가본 식당 3곳까지, 상대가 들어오면 제한 없이 기록 가능.
       </p>
       <p>
         <strong>강점</strong>: 노션처럼 DB 설계할 필요 없고(템플릿 1클릭), Google Maps처럼 정보 빈약하지 않고(별점·리뷰·통계),
@@ -187,7 +192,7 @@ const apiUrl = import.meta.env.PUBLIC_API_URL || 'http://localhost:4000';
 
     <section class="guide-cta">
       <h2>일단 5분 써보고 판단하세요</h2>
-      <p>카카오 로그인 3초 → 커플 템플릿 선택 → 바로 시작.</p>
+      <p>카카오나 네이버 계정으로 로그인하고 커플 템플릿을 고르면 바로 시작해요.</p>
       <a href={`${apiUrl}/auth/kakao`} class="guide-cta-btn login-only-cta">무료로 시작하기</a>
     </section>
   </article>
@@ -227,11 +232,19 @@ const apiUrl = import.meta.env.PUBLIC_API_URL || 'http://localhost:4000';
     color: #92400e;
     font-weight: 700;
   }
-  [data-theme="dark"] .compare-table th.highlight,
-  [data-theme="dark"] .compare-table td.highlight {
+  :global([data-theme="dark"]) .compare-table th.highlight,
+  :global([data-theme="dark"]) .compare-table td.highlight {
     background: #422006;
     color: #fde68a;
   }
+  .compare-hint { display: none; }
+
+  @media (max-width: 680px) {
+    .guide-section .compare-hint { display: block; font-size: 0.8rem; color: var(--text-muted); }
+    .compare-table th, .compare-table td { white-space: nowrap; }
+    .compare-table th:first-child, .compare-table td:first-child { position: sticky; left: 0; z-index: 1; background: var(--bg-card); }
+  }
+
   .guide-quote {
     margin-top: 0.75rem;
     padding: 0.6rem 0.85rem;

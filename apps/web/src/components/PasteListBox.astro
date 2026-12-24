@@ -69,7 +69,7 @@ const { source } = Astro.props;
     function render() {
       result.hidden = names.length === 0;
       count.textContent =
-        names.length === MAX_PASTE_ITEMS ? `맛집 ${MAX_PASTE_ITEMS}곳 (한 번에 ${MAX_PASTE_ITEMS}곳까지)` : `맛집 ${names.length}곳을 찾았어요`;
+        names.length === MAX_PASTE_ITEMS ? `맛집 ${MAX_PASTE_ITEMS}곳 (한 번에 ${MAX_PASTE_ITEMS}곳까지)` : `맛집 ${names.length}곳으로 정리했어요`;
       list.replaceChildren(
         ...names.map((name, i) => {
           const li = document.createElement('li');

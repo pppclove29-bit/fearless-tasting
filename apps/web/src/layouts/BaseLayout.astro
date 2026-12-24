@@ -180,7 +180,9 @@ const resolvedOgImage = ogImage
           <a href="/rooms" class="nav-link nav-auth-only" id="my-rooms-link" hidden>내 방</a>
           <a href="/about" class="nav-link">소개</a>
           {SHOW_RANKINGS && <a href="/rankings" class="nav-link">랭킹</a>}
-          <a href="/discover" class="nav-link">맛집</a>
+          <a href="/guide" class="nav-link">가이드</a>
+          {/* 공개 맛집 데이터가 쌓일 때까지 빈 화면이라 숨긴다 */}
+          {SHOW_PUBLIC_ROOMS && <a href="/discover" class="nav-link">맛집</a>}
           {SHOW_COMMUNITY && <a href="/community" class="nav-link">커뮤니티</a>}
           <a href="/cs" class="nav-link">문의</a>
           <a href="/admin" class="nav-link nav-admin" id="admin-link" hidden>관리자</a>
@@ -221,14 +223,14 @@ const resolvedOgImage = ogImage
       <div class="footer-inner">
         <div class="footer-col footer-brand-col">
           <a href="/" class="footer-brand">무모한 시식가</a>
-          <p class="footer-tagline">우리만의 맛집 리스트를 만들고 공유하는 플랫폼</p>
+          <p class="footer-tagline">같이 먹은 맛집에 각자 별점을 남기는 비공개 기록장</p>
         </div>
         <div class="footer-col">
           <h4 class="footer-col-title">메뉴</h4>
           <div class="footer-col-links">
             <a href="/about">소개</a>
             {SHOW_RANKINGS && <a href="/rankings">랭킹</a>}
-            <a href="/discover">맛집</a>
+            {SHOW_PUBLIC_ROOMS && <a href="/discover">맛집</a>}
             {SHOW_COMMUNITY && <a href="/community">커뮤니티</a>}
             <a href="/cs">문의</a>
           </div>

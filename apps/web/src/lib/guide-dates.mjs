@@ -4,10 +4,10 @@
  * @type {Record<string, { published: string; modified: string }>}
  */
 export const GUIDE_DATES = {
-  '/guide/company-lunch-vote': { published: '2026-04-21', modified: '2026-11-09' },
-  '/guide/couple-app-comparison': { published: '2026-04-21', modified: '2026-11-09' },
+  '/guide/company-lunch-vote': { published: '2026-04-21', modified: '2026-12-24' },
+  '/guide/couple-app-comparison': { published: '2026-04-21', modified: '2026-12-24' },
   '/guide/couple-restaurant-list': { published: '2026-04-21', modified: '2026-12-24' },
-  '/guide/friends-restaurant-share': { published: '2026-07-10', modified: '2026-11-09' },
+  '/guide/friends-restaurant-share': { published: '2026-07-10', modified: '2026-12-24' },
   '/guide/how-to-record': { published: '2026-04-21', modified: '2026-12-24' },
   '/guide/kakaomap-restaurant-list': { published: '2026-07-10', modified: '2026-12-24' },
   '/guide/restaurant-map-share': { published: '2026-07-10', modified: '2026-12-24' },
