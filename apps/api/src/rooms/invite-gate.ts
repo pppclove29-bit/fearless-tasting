@@ -12,7 +12,7 @@ export const INVITE_REQUIRED_SINCE = new Date('2026-11-09T06:00:00Z');
 
 /**
  * 혼자인 방에서 초대 없이 기록할 수 있는 "가본 식당" 수.
- * 위시리스트는 세지 않는다 — 모아둔 맛집을 한 번에 옮겨오는 기능(/start)이 3곳에서 막히면 안 된다.
+ * 위시리스트는 세지 않는다 — 가고 싶은 곳을 모으는 것까지 막을 이유가 없다.
  */
 export const SOLO_RESTAURANT_LIMIT = 3;
 

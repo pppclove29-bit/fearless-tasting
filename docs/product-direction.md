@@ -67,22 +67,21 @@
 | `restaurant_added` | is_wishlist, has_category | 첫 기록 도달 |
 | `visit_created`, `review_created` | rating, has_content, has_detail_rating | 기록 완주 · 세부 평점 실사용률 |
 | `room_opened` | member_count, restaurant_count, **is_solo** | **활성 방 · 2번째 식당 도달 · 혼자 남은 방** |
-| `paste_viewed` → `paste_parsed` → `paste_save_clicked` → `paste_saved` | source, place_count | **가입 전 붙여넣기 퍼널** (parsed = 3곳 이상 입력) |
+| `rate_viewed` → `rate_searched` → `rate_picked` → `rate_given` → `rate_save_clicked` → `rate_saved` | source, rating | **가입 전 별점 퍼널** (`QuickRateBox`) |
 | `record_form_opened` | existing_place, from_wishlist | 기록 폼 이탈률 (`review_created` 와 비교) |
 | `poll_created`, `poll_voted`, `poll_shared` | method | 투표 훅 작동 여부 |
 | `shared_poll_viewed`, `shared_poll_voted` | token | **비로그인 참여 전환** |
 
 가장 먼저 볼 것: `room_opened`의 `is_solo` 비율과 `restaurant_count` 분포.
 
-### 가입 전 붙여넣기 판정 (2026-12-24 결정)
+### 가입 전 별점 매기기 판정 (2026-12-24 결정)
 
-최근 60일 가입 33명 중 장소를 추가한 사람이 11명, 방문까지 기록한 사람이 5명이었다. 검색 유입어는
-"맛집 리스트 정리 방법"처럼 이미 모아둔 맛집을 정리하려는 의도가 많아, 가이드 글에서 로그인 없이
-목록을 붙여넣어 보게 한다 (`PasteListBox.astro` → `/start`).
+최근 60일 가입 33명 중 장소를 추가한 사람이 11명, 방문까지 기록한 사람이 5명이었다. 그래서 로그인 전에
+가게 하나를 검색해 별점까지 매겨보게 하고, 저장할 때만 로그인시킨다 (`QuickRateBox.astro` → `/start`).
+같은 날 먼저 만든 "목록 붙여넣기"는 이름만 나열될 뿐 실제 가게와 연결되지 않아 접었다.
 
-- 계속: `paste_viewed` 60명 중 `paste_parsed` 6명 이상
+- 계속: `rate_viewed` 60명 중 `rate_given` 6명 이상
 - 중단: 1명 이하 · 60명이 안 모이면 판정 보류
-- 이름만 저장한다. 주소·지도는 카카오 데이터 정리(`kakao-data-compliance.md`) 뒤에 붙인다
 
 ## 5. 공유 투표 (콜드 스타트 우회)
 

@@ -4,7 +4,7 @@ import '@/styles/guide.css';
 import GuideDate from '@/components/GuideDate.astro';
 import { GUIDE_DATES } from '@/lib/guide-dates.mjs';
 import { guideArticle, jsonLd } from '@/lib/json-ld';
-import PasteListBox from '@/components/PasteListBox.astro';
+import QuickRateBox from '@/components/QuickRateBox.astro';
 const siteUrl = (Astro.site ?? Astro.url.origin).toString().replace(/\/$/, '');
 const PATH = '/guide/restaurant-map-share';
 const apiUrl = import.meta.env.PUBLIC_API_URL || 'http://localhost:4000';
@@ -49,7 +49,7 @@ const apiUrl = import.meta.env.PUBLIC_API_URL || 'http://localhost:4000';
       <GuideDate path={PATH} />
     </section>
 
-    <PasteListBox source="guide_restaurant-map-share" />
+    <QuickRateBox source="guide_restaurant-map-share" />
 
     <section class="guide-section">
       <h2>왜 '공유지도'인가요?</h2>

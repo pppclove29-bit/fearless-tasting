@@ -12,7 +12,6 @@ import { CreateRoomDto } from './dto/create-room.dto';
 import { JoinRoomDto } from './dto/join-room.dto';
 import { CreateRoomRestaurantDto } from './dto/create-room-restaurant.dto';
 import { CreateRoomReviewDto } from './dto/create-room-review.dto';
-import { ImportWishlistDto } from './dto/import-wishlist.dto';
 import { CreateRoomRecordDto } from './dto/create-room-record.dto';
 import { UpdateRoomReviewDto } from './dto/update-room-review.dto';
 import { CreateRoomVisitDto } from './dto/create-room-visit.dto';
@@ -360,20 +359,6 @@ export class RoomsController {
     return this.roomsService.createRestaurant(
       id, user.id, dto.name, dto.address, dto.province, dto.city, dto.neighborhood, dto.category, dto.images, dto.latitude, dto.longitude, dto.isWishlist,
     );
-  }
-
-  /** 붙여넣은 식당 이름을 위시리스트로 일괄 저장. 위시리스트는 1인 한도에 세지 않으므로 RoomUnlockedGuard 없음 */
-  @Post(':id/wishlist/import')
-  @Throttle({ default: { ttl: 60000, limit: 10 } })
-  @UseGuards(RoomMemberGuard)
-  @ApiOperation({ summary: '식당 이름 목록을 위시리스트로 일괄 저장' })
-  @ApiParam({ name: 'id', description: '방 ID' })
-  importWishlist(
-    @Param('id') id: string,
-    @CurrentUser() user: { id: string },
-    @Body() dto: ImportWishlistDto,
-  ) {
-    return this.roomsService.importWishlist(id, user.id, dto.names);
   }
 
   /** 식당 등록 위저드: (식당) + 방문 + 리뷰를 한 번에 저장 (전부 성공 또는 전부 실패) */
