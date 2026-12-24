@@ -1,0 +1,16 @@
+---
+/** 가이드 글 수정일 표시. 구조화 데이터의 dateModified 와 같은 값 */
+import { GUIDE_DATES } from '@/lib/guide-dates.mjs';
+
+interface Props {
+  path: string;
+}
+const { modified } = GUIDE_DATES[Astro.props.path];
+const [y, m, d] = modified.split('-').map(Number);
+---
+
+<p class="guide-date">마지막 수정 <time datetime={modified}>{y}년 {m}월 {d}일</time></p>
+
+<style>
+  .guide-date { margin: 0.9rem 0 0; font-size: 0.8rem; color: var(--text-muted); }
+</style>

@@ -1,0 +1,121 @@
+---
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import PasteListBox from '@/components/PasteListBox.astro';
+---
+
+<BaseLayout title="맛집 목록 가져오기" description="모아둔 맛집을 붙여넣어 우리만의 목록을 만드세요." noindex>
+  <div class="start-page">
+    <div id="start-input" hidden><PasteListBox source="start" /></div>
+    <div id="start-save" class="start-card" hidden>
+      <h1 id="start-title"></h1>
+      <p id="start-desc"></p>
+      <div id="start-rooms" hidden></div>
+      <button type="button" id="start-retry" class="start-btn" hidden>다시 시도</button>
+    </div>
+  </div>
+</BaseLayout>
+
+<style>
+  .start-page { max-width: 560px; margin: 0 auto; padding: 1rem 0; }
+  .start-card { background: var(--bg-card); border: 1px solid var(--border); border-radius: 14px; padding: 1.5rem; text-align: center; }
+  .start-card h1 { font-size: 1.2rem; font-weight: 800; color: var(--text-heading); margin: 0 0 0.4rem; word-break: keep-all; }
+  .start-card p { font-size: 0.92rem; color: var(--text-sub); margin: 0; word-break: keep-all; }
+  #start-rooms { display: grid; gap: 0.5rem; margin-top: 1.1rem; }
+  #start-rooms[hidden] { display: none; }
+  .start-card :global(.start-btn) {
+    width: 100%; min-height: 48px; padding: 0.7rem 1rem; font: inherit; font-size: 0.95rem; font-weight: 700; cursor: pointer;
+    background: transparent; color: var(--text-heading); border: 1px solid var(--border-mid); border-radius: 10px; overflow-wrap: anywhere;
+  }
+  .start-card :global(.start-btn.primary) { background: var(--text-heading); color: var(--bg); border-color: var(--text-heading); }
+  #start-retry { margin-top: 1.1rem; }
+</style>
+
+<script>
+  import { createRoom, fetchCurrentUser, fetchMyRooms, importWishlist } from '@/lib/api';
+  import { clearPending, loadPending, savePending } from '@/lib/paste-list';
+  import type { PendingList } from '@/lib/paste-list';
+  import { trackEvent } from '@/lib/analytics';
+
+  async function initStartPage() {
+    const inputWrap = document.getElementById('start-input');
+    const card = document.getElementById('start-save');
+    if (!inputWrap || !card) return;
+    const title = document.getElementById('start-title')!;
+    const desc = document.getElementById('start-desc')!;
+    const roomsEl = document.getElementById('start-rooms')!;
+    const retry = document.getElementById('start-retry') as HTMLButtonElement;
+
+    const params = new URLSearchParams(location.search);
+    const roomParam = params.get('roomId');
+    const pending = params.get('save') === '1' ? loadPending() : null;
+    if (!pending) {
+      if (roomParam) inputWrap.querySelector<HTMLElement>('[data-paste-box]')!.dataset.roomId = roomParam;
+      inputWrap.hidden = false;
+      return;
+    }
+
+    function show(heading: string, text: string) {
+      title.textContent = heading;
+      desc.textContent = text;
+      roomsEl.hidden = true;
+      retry.hidden = true;
+      card!.hidden = false;
+    }
+
+    async function save(list: PendingList, targetRoomId: string | null) {
+      show(`맛집 ${list.names.length}곳을 저장하는 중이에요`, '잠시만 기다려 주세요.');
+      try {
+        let roomId = targetRoomId ?? list.roomId;
+        if (!roomId) {
+          const room = await createRoom('내 맛집 리스트', { maxMembers: 8, tabWishlistEnabled: true, tabRegionEnabled: true });
+          roomId = room.id;
+          savePending({ ...list, roomId });
+        }
+        const { created, skipped } = await importWishlist(roomId, list.names);
+        trackEvent('paste_saved', { source: list.source, place_count: created, new_room: !targetRoomId });
+        clearPending();
+        location.replace(`/room?id=${encodeURIComponent(roomId)}&tab=wishlist&imported=${created}&skipped=${skipped}`);
+      } catch (err) {
+        show('저장하지 못했어요', err instanceof Error ? err.message : '잠시 뒤에 다시 시도해 주세요.');
+        retry.hidden = false;
+        retry.onclick = () => void start();
+      }
+    }
+
+    async function start() {
+      const list = loadPending();
+      if (!list) {
+        location.replace('/start');
+        return;
+      }
+      show('목록을 불러오는 중이에요', '');
+      const user = await fetchCurrentUser();
+      if (!user) {
+        localStorage.setItem('login_redirect', location.pathname + location.search);
+        location.replace('/login');
+        return;
+      }
+      if (roomParam || list.roomId) return save(list, roomParam);
+
+      // 위시리스트 탭을 끈 방에 넣으면 저장한 목록이 보이지 않으므로 고르지 못하게 한다
+      const rooms = (await fetchMyRooms()).filter((r) => r.tabWishlistEnabled);
+      if (rooms.length === 0) return save(list, null);
+
+      show(`맛집 ${list.names.length}곳을 어디에 담을까요?`, '');
+      const option = (label: string, id: string | null, primary = false) => {
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.className = primary ? 'start-btn primary' : 'start-btn';
+        button.textContent = label;
+        button.addEventListener('click', () => void save(list, id));
+        return button;
+      };
+      roomsEl.replaceChildren(option('새 목록 만들기', null, true), ...rooms.map((r) => option(r.name, r.id)));
+      roomsEl.hidden = false;
+    }
+
+    void start();
+  }
+
+  document.addEventListener('astro:page-load', initStartPage);
+</script>

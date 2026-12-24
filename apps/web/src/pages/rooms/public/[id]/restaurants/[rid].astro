@@ -2,6 +2,7 @@
 export const prerender = false;
 
 import BaseLayout from '@/layouts/BaseLayout.astro';
+import { jsonLd } from '@/lib/json-ld';
 import type { SharedRoomRestaurantDetail, SharedRoomRestaurant } from '@repo/types';
 import { formatRating, formatDate } from '@repo/utils';
 
@@ -132,7 +133,7 @@ const pageUrl = `${siteUrl}/rooms/public/${id}/restaurants/${rid}`;
 >
   <Fragment slot="head">
     {restaurant && (
-      <script type="application/ld+json" set:html={JSON.stringify({
+      <script type="application/ld+json" set:html={jsonLd({
         "@context": "https://schema.org",
         "@type": "FoodEstablishment",
         "name": restaurant.name,
@@ -175,7 +176,7 @@ const pageUrl = `${siteUrl}/rooms/public/${id}/restaurants/${rid}`;
       })} />
     )}
     {restaurant && (
-      <script type="application/ld+json" set:html={JSON.stringify({
+      <script type="application/ld+json" set:html={jsonLd({
         "@context": "https://schema.org",
         "@type": "BreadcrumbList",
         "itemListElement": [

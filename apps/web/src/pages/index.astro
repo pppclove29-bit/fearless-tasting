@@ -1,5 +1,6 @@
 ---
 import BaseLayout from '@/layouts/BaseLayout.astro';
+import { jsonLd } from '@/lib/json-ld';
 ---
 
 <BaseLayout
@@ -8,7 +9,7 @@ import BaseLayout from '@/layouts/BaseLayout.astro';
   ogImageAlt="무모한 시식가 — 맛집 기록·맛집리스트 정리 앱"
 >
   <Fragment slot="head">
-    <script type="application/ld+json" set:html={JSON.stringify({
+    <script type="application/ld+json" set:html={jsonLd({
       "@context": "https://schema.org",
       "@type": "BreadcrumbList",
       "itemListElement": [{ "@type": "ListItem", "position": 1, "name": "홈", "item": (Astro.site ?? Astro.url.origin).toString().replace(/\/$/, '') }]
@@ -1216,9 +1217,9 @@ import BaseLayout from '@/layouts/BaseLayout.astro';
 
       try {
         const room = await createRoom(name, { isPublic, maxMembers });
-        // 생성 직후 방으로 이동 + 초대 유도(created=1)
+        // 생성 직후 방으로 이동
         if (room) {
-          window.location.href = `/room?id=${room.id}&created=1`;
+          window.location.href = `/room?id=${room.id}`;
           return;
         }
         if (createNameInput) createNameInput.value = '';

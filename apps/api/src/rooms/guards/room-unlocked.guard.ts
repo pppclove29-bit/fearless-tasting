@@ -19,13 +19,20 @@ export class RoomUnlockedGuard implements CanActivate {
     if (!roomId) throw new ForbiddenException('방 ID가 필요합니다');
 
     // 기록 위저드(POST :id/records)가 기존 식당에 기록하는 경우는 식당이 늘지 않으므로 통과
-    const body = request.body as { restaurantId?: string; restaurant?: object } | undefined;
+    const body = request.body as
+      | { restaurantId?: string; restaurant?: object; isWishlist?: boolean }
+      | undefined;
     if (body?.restaurantId && !body.restaurant) return true;
+    // 위시리스트 추가는 한도에 세지 않는다. 기록 위저드는 언제나 가본 식당을 만들므로 제외
+    if (body?.isWishlist === true && !body.restaurant) return true;
 
     // 멤버 수는 방금 친구가 입장한 직후에도 정확해야 하므로 writer에서 읽는다
     const room = await this.prisma.write.room.findUnique({
       where: { id: roomId },
-      select: { createdAt: true, _count: { select: { members: true, restaurants: true } } },
+      select: {
+        createdAt: true,
+        _count: { select: { members: true, restaurants: { where: { isWishlist: false } } } },
+      },
     });
     if (!room) throw new NotFoundException('방을 찾을 수 없습니다');
 

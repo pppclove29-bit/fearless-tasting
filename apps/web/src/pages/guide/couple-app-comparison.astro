@@ -1,6 +1,10 @@
 ---
 import BaseLayout from '@/layouts/BaseLayout.astro';
+import GuideDate from '@/components/GuideDate.astro';
+import { GUIDE_DATES } from '@/lib/guide-dates.mjs';
+import { guideArticle, jsonLd } from '@/lib/json-ld';
 const siteUrl = (Astro.site ?? Astro.url.origin).toString().replace(/\/$/, '');
+const PATH = '/guide/couple-app-comparison';
 const apiUrl = import.meta.env.PUBLIC_API_URL || 'http://localhost:4000';
 ---
 
@@ -10,29 +14,27 @@ const apiUrl = import.meta.env.PUBLIC_API_URL || 'http://localhost:4000';
   ogImageAlt="커플 맛집 앱 비교 — 노션·구글맵·TimeTree·식신 vs 무모한 시식가"
 >
   <Fragment slot="head">
-    <script type="application/ld+json" set:html={JSON.stringify({
-      "@context": "https://schema.org",
-      "@type": "Article",
-      "headline": "커플 맛집 리스트 앱 비교 — 노션·구글맵·TimeTree·식신 vs 무모한 시식가",
-      "description": "커플이 함께 맛집을 저장·관리할 때 많이 쓰이는 4개 앱을 목적별로 비교",
-      "url": siteUrl + "/guide/couple-app-comparison",
-      "author": { "@type": "Organization", "name": "무모한 시식가" },
-      "keywords": "커플 맛집 앱, 노션 대신, 구글맵 맛집 저장, 커플 맛집 앱 비교, 맛집 저장 앱, TimeTree 맛집, 식신 커플",
-    })} />
-    <script type="application/ld+json" set:html={JSON.stringify({
+    <script type="application/ld+json" set:html={jsonLd(guideArticle({
+      siteUrl,
+      path: PATH,
+      headline: '커플 맛집 리스트 앱 비교 — 노션·구글맵·TimeTree·식신 vs 무모한 시식가',
+      description: '커플이 함께 맛집을 저장·관리할 때 많이 쓰이는 4개 앱을 목적별로 비교',
+      ...GUIDE_DATES[PATH],
+    }))} />
+    <script type="application/ld+json" set:html={jsonLd({
       "@context": "https://schema.org",
       "@type": "BreadcrumbList",
       "itemListElement": [
         { "@type": "ListItem", "position": 1, "name": "홈", "item": siteUrl },
-        { "@type": "ListItem", "position": 2, "name": "가이드", "item": siteUrl + "/guide/couple-app-comparison" },
+        { "@type": "ListItem", "position": 2, "name": "가이드", "item": siteUrl + "/guide" },
         { "@type": "ListItem", "position": 3, "name": "커플 맛집 앱 비교", "item": siteUrl + "/guide/couple-app-comparison" },
       ]
     })} />
   </Fragment>
 
-  <div class="guide-page">
+  <article class="guide-page">
     <nav class="guide-breadcrumb">
-      <a href="/">홈</a> &rsaquo; <span>가이드</span> &rsaquo; <span>커플 맛집 앱 비교</span>
+      <a href="/">홈</a> &rsaquo; <a href="/guide">가이드</a> &rsaquo; <span>커플 맛집 앱 비교</span>
     </nav>
 
     <section class="guide-hero">
@@ -42,6 +44,7 @@ const apiUrl = import.meta.env.PUBLIC_API_URL || 'http://localhost:4000';
         "커플끼리 맛집 저장하고 싶은데 뭐가 제일 좋을까?" 검색했을 때 흔히 추천되는 4개 앱을
         각각 실제 써보고 목적별로 뭐가 맞는지 정리했습니다.
       </p>
+      <GuideDate path={PATH} />
     </section>
 
     <section class="guide-section">
@@ -187,7 +190,7 @@ const apiUrl = import.meta.env.PUBLIC_API_URL || 'http://localhost:4000';
       <p>카카오 로그인 3초 → 커플 템플릿 선택 → 바로 시작.</p>
       <a href={`${apiUrl}/auth/kakao`} class="guide-cta-btn login-only-cta">무료로 시작하기</a>
     </section>
-  </div>
+  </article>
 </BaseLayout>
 
 <style>

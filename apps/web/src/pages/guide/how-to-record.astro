@@ -1,6 +1,11 @@
 ---
 import BaseLayout from '@/layouts/BaseLayout.astro';
+import GuideDate from '@/components/GuideDate.astro';
+import { GUIDE_DATES } from '@/lib/guide-dates.mjs';
+import { guideArticle, jsonLd } from '@/lib/json-ld';
+import PasteListBox from '@/components/PasteListBox.astro';
 const siteUrl = (Astro.site ?? Astro.url.origin).toString().replace(/\/$/, '');
+const PATH = '/guide/how-to-record';
 const apiUrl = import.meta.env.PUBLIC_API_URL || 'http://localhost:4000';
 ---
 
@@ -10,34 +15,27 @@ const apiUrl = import.meta.env.PUBLIC_API_URL || 'http://localhost:4000';
   ogImageAlt="맛집 기록 방법 — 맛집리스트 정리 5단계 가이드"
 >
   <Fragment slot="head">
-    <script type="application/ld+json" set:html={JSON.stringify({
-      "@context": "https://schema.org",
-      "@type": "HowTo",
-      "name": "맛집 기록 방법 — 맛집리스트 정리 5단계",
-      "description": "다녀온 맛집을 체계적으로 기록하고 정리하는 가장 쉬운 방법",
-      "url": siteUrl + "/guide/how-to-record",
-      "step": [
-        { "@type": "HowToStep", "name": "방 만들기", "text": "맛집 리스트를 담을 '방'을 만드세요. 템플릿으로 자동 세팅도 가능합니다." },
-        { "@type": "HowToStep", "name": "식당 등록", "text": "카카오맵 검색 또는 직접 입력으로 다녀온 식당을 추가합니다." },
-        { "@type": "HowToStep", "name": "방문 기록", "text": "언제, 누구와, 어떤 메뉴를 먹었는지 기록합니다." },
-        { "@type": "HowToStep", "name": "별점·세부 평점", "text": "맛·가성비·서비스·청결·접근성 5개 축으로 리뷰를 남깁니다." },
-        { "@type": "HowToStep", "name": "공유·활용", "text": "친구·연인에게 초대 링크로 공유하거나, 공개 방으로 전환해 누구나 볼 수 있게 합니다." }
-      ]
-    })} />
-    <script type="application/ld+json" set:html={JSON.stringify({
+    <script type="application/ld+json" set:html={jsonLd(guideArticle({
+      siteUrl,
+      path: PATH,
+      headline: '맛집 기록 방법 — 맛집리스트 정리 5단계',
+      description: '다녀온 맛집을 체계적으로 기록하고 정리하는 가장 쉬운 방법',
+      ...GUIDE_DATES[PATH],
+    }))} />
+    <script type="application/ld+json" set:html={jsonLd({
       "@context": "https://schema.org",
       "@type": "BreadcrumbList",
       "itemListElement": [
         { "@type": "ListItem", "position": 1, "name": "홈", "item": siteUrl },
-        { "@type": "ListItem", "position": 2, "name": "가이드", "item": siteUrl + "/guide/how-to-record" },
+        { "@type": "ListItem", "position": 2, "name": "가이드", "item": siteUrl + "/guide" },
         { "@type": "ListItem", "position": 3, "name": "맛집 기록 방법", "item": siteUrl + "/guide/how-to-record" },
       ]
     })} />
   </Fragment>
 
-  <div class="guide-page">
+  <article class="guide-page">
     <nav class="guide-breadcrumb">
-      <a href="/">홈</a> &rsaquo; <span>가이드</span> &rsaquo; <span>맛집 기록 방법</span>
+      <a href="/">홈</a> &rsaquo; <a href="/guide">가이드</a> &rsaquo; <span>맛집 기록 방법</span>
     </nav>
 
     <section class="guide-hero">
@@ -47,7 +45,10 @@ const apiUrl = import.meta.env.PUBLIC_API_URL || 'http://localhost:4000';
         "거기 이름이 뭐였지?" 매번 검색하던 맛집들, 한 번 세팅하면 계속 쌓입니다.
         무모한 시식가로 맛집리스트 정리하는 5단계를 정리했습니다.
       </p>
+      <GuideDate path={PATH} />
     </section>
+
+    <PasteListBox source="guide_how-to-record" />
 
     <section class="guide-section">
       <h2>맛집 기록, 왜 필요한가요?</h2>
@@ -147,7 +148,7 @@ const apiUrl = import.meta.env.PUBLIC_API_URL || 'http://localhost:4000';
       <p>카카오 로그인 3초면 첫 방을 만들 수 있어요.</p>
       <a href={`${apiUrl}/auth/kakao`} class="guide-cta-btn login-only-cta">무료로 시작하기</a>
     </section>
-  </div>
+  </article>
 </BaseLayout>
 
 <style is:global>

@@ -1,5 +1,6 @@
 ---
 import BaseLayout from '@/layouts/BaseLayout.astro';
+import { jsonLd } from '@/lib/json-ld';
 const siteUrl = (Astro.site ?? Astro.url.origin).toString().replace(/\/$/, '');
 const apiUrl = import.meta.env.PUBLIC_API_URL || 'http://localhost:4000';
 
@@ -55,19 +56,19 @@ const guides = [
   ogImageAlt="무모한 시식가 가이드 모음"
 >
   <Fragment slot="head">
-    <script type="application/ld+json" set:html={JSON.stringify({
+    <script type="application/ld+json" set:html={jsonLd({
       "@context": "https://schema.org",
       "@type": "CollectionPage",
       "name": "무모한 시식가 가이드",
       "description": "맛집 기록·공유 사용법과 활용 가이드 모음",
       "url": siteUrl + "/guide",
       "hasPart": guides.map((g) => ({
-        "@type": "HowTo",
+        "@type": "Article",
         "name": g.title,
         "url": siteUrl + g.href,
       })),
     })} />
-    <script type="application/ld+json" set:html={JSON.stringify({
+    <script type="application/ld+json" set:html={jsonLd({
       "@context": "https://schema.org",
       "@type": "BreadcrumbList",
       "itemListElement": [

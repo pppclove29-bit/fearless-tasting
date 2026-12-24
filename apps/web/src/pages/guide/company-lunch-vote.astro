@@ -1,6 +1,10 @@
 ---
 import BaseLayout from '@/layouts/BaseLayout.astro';
+import GuideDate from '@/components/GuideDate.astro';
+import { GUIDE_DATES } from '@/lib/guide-dates.mjs';
+import { guideArticle, jsonLd } from '@/lib/json-ld';
 const siteUrl = (Astro.site ?? Astro.url.origin).toString().replace(/\/$/, '');
+const PATH = '/guide/company-lunch-vote';
 const apiUrl = import.meta.env.PUBLIC_API_URL || 'http://localhost:4000';
 ---
 
@@ -10,29 +14,27 @@ const apiUrl = import.meta.env.PUBLIC_API_URL || 'http://localhost:4000';
   ogImageAlt="회사 점심 메뉴 투표 — 회식 장소 정하는 법 가이드"
 >
   <Fragment slot="head">
-    <script type="application/ld+json" set:html={JSON.stringify({
-      "@context": "https://schema.org",
-      "@type": "Article",
-      "headline": "회사 점심 메뉴 투표 · 회식 장소 정하는 법",
-      "description": "팀 맛집 방 + 투표 기능으로 점심·회식 장소를 정하는 플로우",
-      "url": siteUrl + "/guide/company-lunch-vote",
-      "author": { "@type": "Organization", "name": "무모한 시식가" },
-      "keywords": "회사 점심 메뉴, 회식 장소, 점심 메뉴 투표, 팀 맛집 리스트, 회식 맛집",
-    })} />
-    <script type="application/ld+json" set:html={JSON.stringify({
+    <script type="application/ld+json" set:html={jsonLd(guideArticle({
+      siteUrl,
+      path: PATH,
+      headline: '회사 점심 메뉴 투표 · 회식 장소 정하는 법',
+      description: '팀 맛집 방 + 투표 기능으로 점심·회식 장소를 정하는 플로우',
+      ...GUIDE_DATES[PATH],
+    }))} />
+    <script type="application/ld+json" set:html={jsonLd({
       "@context": "https://schema.org",
       "@type": "BreadcrumbList",
       "itemListElement": [
         { "@type": "ListItem", "position": 1, "name": "홈", "item": siteUrl },
-        { "@type": "ListItem", "position": 2, "name": "가이드", "item": siteUrl + "/guide/company-lunch-vote" },
+        { "@type": "ListItem", "position": 2, "name": "가이드", "item": siteUrl + "/guide" },
         { "@type": "ListItem", "position": 3, "name": "회사 점심 메뉴 투표", "item": siteUrl + "/guide/company-lunch-vote" },
       ]
     })} />
   </Fragment>
 
-  <div class="guide-page">
+  <article class="guide-page">
     <nav class="guide-breadcrumb">
-      <a href="/">홈</a> &rsaquo; <span>가이드</span> &rsaquo; <span>회사 점심 메뉴 투표</span>
+      <a href="/">홈</a> &rsaquo; <a href="/guide">가이드</a> &rsaquo; <span>회사 점심 메뉴 투표</span>
     </nav>
 
     <section class="guide-hero">
@@ -42,6 +44,7 @@ const apiUrl = import.meta.env.PUBLIC_API_URL || 'http://localhost:4000';
         매번 같은 사람이 점심 메뉴 정하고, 결국 어제 갔던 그 집에 다시 가는 팀이라면.
         투표 기능과 팀 맛집 방을 활용해 5분 안에 결정 나게 만드는 법을 정리했습니다.
       </p>
+      <GuideDate path={PATH} />
     </section>
 
     <section class="guide-section">
@@ -123,5 +126,5 @@ const apiUrl = import.meta.env.PUBLIC_API_URL || 'http://localhost:4000';
       <p>카카오 로그인 후 "회식" 템플릿 선택만 하면 됩니다.</p>
       <a href={`${apiUrl}/auth/kakao`} class="guide-cta-btn login-only-cta">무료로 시작하기</a>
     </section>
-  </div>
+  </article>
 </BaseLayout>

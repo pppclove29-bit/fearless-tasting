@@ -16,7 +16,7 @@ const MAX_ROOMS_PER_USER = 30;
 const CODE_GEN_MAX_RETRIES = 10;
 
 import { toImageUrl, withProfileImage } from '../common/image-url';
-import { isInviteRequired, soloRestaurantsLeft } from './invite-gate';
+import { isInviteRequired, soloRestaurantsLeft, SOLO_RESTAURANT_LIMIT } from './invite-gate';
 
 
 @Injectable()
@@ -99,19 +99,21 @@ export class RoomsService {
         room: {
           include: {
             _count: { select: { members: true, restaurants: true } },
+            // 한도 판정용: 가본 식당만, 한도까지만 센다 (표시용 식당 수는 위시리스트 포함)
+            restaurants: { where: { isWishlist: false }, select: { id: true }, take: SOLO_RESTAURANT_LIMIT },
           },
         },
       },
       orderBy: { joinedAt: 'desc' },
     });
 
-    return memberships.map((m) => ({
-      ...m.room,
-      myRole: m.role,
-      memberCount: m.room._count.members,
-      restaurantCount: m.room._count.restaurants,
-      inviteRequired: isInviteRequired(m.room.createdAt, m.room._count.members, m.room._count.restaurants),
-      soloRestaurantsLeft: soloRestaurantsLeft(m.room.createdAt, m.room._count.members, m.room._count.restaurants),
+    return memberships.map(({ room: { restaurants: visited, ...room }, role }) => ({
+      ...room,
+      myRole: role,
+      memberCount: room._count.members,
+      restaurantCount: room._count.restaurants,
+      inviteRequired: isInviteRequired(room.createdAt, room._count.members, visited.length),
+      soloRestaurantsLeft: soloRestaurantsLeft(room.createdAt, room._count.members, visited.length),
     }));
   }
 
@@ -146,13 +148,14 @@ export class RoomsService {
     );
 
     if (!room) throw new NotFoundException('방을 찾을 수 없습니다');
+    const visitedCount = room.restaurants.filter((r) => !r.isWishlist).length;
 
     return {
       ...room,
       // 초대 필수 방이 아직 혼자면 프론트가 기록 화면 대신 초대 화면을 보여준다
-      inviteRequired: isInviteRequired(room.createdAt, room.members.length, room.restaurants.length),
+      inviteRequired: isInviteRequired(room.createdAt, room.members.length, visitedCount),
       // 혼자인 새 방에서 더 추가할 수 있는 식당 수 (null = 제한 없음)
-      soloRestaurantsLeft: soloRestaurantsLeft(room.createdAt, room.members.length, room.restaurants.length),
+      soloRestaurantsLeft: soloRestaurantsLeft(room.createdAt, room.members.length, visitedCount),
       members: room.members.map((m) => ({ ...m, user: withProfileImage(m.user) })),
       restaurants: room.restaurants.map(({ visits, images, ...rest }) => {
         const allReviews = visits.flatMap((v) => v.reviews);
@@ -610,6 +613,48 @@ export class RoomsService {
     }
 
     return restaurant;
+  }
+
+  /**
+   * 붙여넣은 식당 이름들을 위시리스트로 한 번에 저장.
+   * 이름만 받는다 — 카카오 정책상 검색 결과의 주소·좌표를 저장할 수 없다 (docs/kakao-data-compliance.md).
+   * 방에 같은 이름이 이미 있으면(가본 식당 포함) 건너뛴다.
+   */
+  async importWishlist(roomId: string, userId: string, names: string[]) {
+    const key = (name: string) => name.replace(/\s+/g, '').toLowerCase();
+    // 재시도 시 방금 저장한 것이 보여야 하므로 writer에서 읽는다
+    const existing = await this.prisma.write.roomRestaurant.findMany({
+      where: { roomId },
+      select: { name: true },
+    });
+    const seen = new Set(existing.map((r) => key(r.name)));
+    const fresh: string[] = [];
+    for (const raw of names) {
+      const name = raw.trim();
+      if (!name || seen.has(key(name))) continue;
+      seen.add(key(name));
+      fresh.push(name);
+    }
+    if (fresh.length === 0) return { created: 0, skipped: names.length };
+
+    // 동시 요청으로 겹친 항목은 (방, 이름, 주소) 유니크 제약이 걸러낸다
+    const { count } = await this.prisma.write.roomRestaurant.createMany({
+      data: fresh.map((name) => ({
+        roomId, addedById: userId, name,
+        address: '', province: '', city: '', neighborhood: '', category: '',
+        isWishlist: true,
+      })),
+      skipDuplicates: true,
+    });
+
+    if (count > 0) {
+      const user = await this.prisma.read.user.findUnique({ where: { id: userId }, select: { nickname: true } });
+      if (user) {
+        // 식당마다 알리면 멤버에게 수십 개가 가므로 한 번만 보낸다
+        this.createNotificationForRoom(roomId, userId, 'restaurant_added', `${user.nickname}님이 가고 싶은 식당 ${count}곳을 추가했습니다.`).catch(() => {});
+      }
+    }
+    return { created: count, skipped: names.length - count };
   }
 
   /** 방 내 식당 수정 (본인 or manager+) */
