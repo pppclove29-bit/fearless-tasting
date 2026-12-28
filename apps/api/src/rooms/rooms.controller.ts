@@ -1,5 +1,5 @@
 import { Controller, Get, Post, Patch, Delete, Param, Body, Query, UseGuards, Req, NotFoundException } from '@nestjs/common';
-import { ApiTags, ApiOperation, ApiParam } from '@nestjs/swagger';
+import { ApiTags, ApiOperation, ApiParam, ApiQuery } from '@nestjs/swagger';
 import { Throttle } from '@nestjs/throttler';
 import type { Request } from 'express';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
@@ -86,9 +86,10 @@ export class RoomsController {
   @Throttle({ default: { ttl: 60000, limit: 20 } })
   @ApiOperation({ summary: '초대 코드로 방 미리보기 (비로그인 가능)' })
   @ApiParam({ name: 'code', description: '8자 초대 코드' })
-  getInvitePreview(@Param('code') code: string) {
+  @ApiQuery({ name: 'visit', required: false, description: '점수를 물어본 방문 ID (있으면 식당 이름을 함께 내려준다)' })
+  getInvitePreview(@Param('code') code: string, @Query('visit') visitId?: string) {
     if (!/^[0-9a-zA-Z]{8}$/.test(code)) throw new NotFoundException('유효하지 않은 초대 코드입니다');
-    return this.roomsService.getInvitePreview(code);
+    return this.roomsService.getInvitePreview(code, typeof visitId === 'string' ? visitId.slice(0, 50) : undefined);
   }
 
   /** 플랫폼 공개 통계 */
@@ -381,6 +382,7 @@ export class RoomsController {
         latitude: rest.latitude, longitude: rest.longitude,
       },
       clearWishlist: dto.clearWishlist,
+      requestId: dto.requestId,
       visit: {
         visitedAt: visit.visitedAt, memo: visit.memo, waitTime: visit.waitTime, isDelivery: visit.isDelivery,
       },
@@ -528,6 +530,16 @@ export class RoomsController {
   }
 
   // ─── 방 내 리뷰 ───
+
+  /** 방문의 멤버별 점수 (친구에게 점수 물어보기) */
+  @Get(':id/visits/:visitId/scores')
+  @UseGuards(RoomMemberGuard)
+  @ApiOperation({ summary: '방문의 멤버별 점수. 내 점수를 남기기 전에는 다른 사람 점수를 숨긴다' })
+  @ApiParam({ name: 'id', description: '방 ID' })
+  @ApiParam({ name: 'visitId', description: '방문 ID' })
+  getVisitScores(@Param('id') id: string, @Param('visitId') visitId: string, @CurrentUser() user: { id: string }) {
+    return this.roomsService.getVisitScores(id, visitId, user.id);
+  }
 
   /** 방문 기록에 리뷰 작성 */
   @Post(':id/visits/:visitId/reviews')

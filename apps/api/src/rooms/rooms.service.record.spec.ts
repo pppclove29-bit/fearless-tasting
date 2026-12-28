@@ -32,7 +32,11 @@ function setup() {
   };
   const read = { user: { findUnique: jest.fn().mockResolvedValue({ nickname: '형준' }) } };
   // 실제 DB에서는 콜백이 throw하면 롤백된다. 여기서는 콜백을 그대로 실행해 호출 순서/중단만 검증한다
-  const write = { $transaction: jest.fn((fn: (t: typeof tx) => Promise<object>) => fn(tx)) };
+  const visitLookup = jest.fn().mockResolvedValue(null);
+  const write = {
+    roomVisit: { findFirst: visitLookup },
+    $transaction: jest.fn((fn: (t: typeof tx) => Promise<object>) => fn(tx)),
+  };
   const prisma: PrismaService = { read, write } as never;
   const categories = {
     resolve: jest.fn().mockResolvedValue({ categoryId: 'cat1', displayName: '일식' }),
@@ -44,7 +48,7 @@ function setup() {
     categories as never as CategoriesService,
   );
   const notify = jest.spyOn(service, 'createNotificationForRoom').mockResolvedValue(undefined);
-  return { service, tx, notify };
+  return { service, tx, notify, visitLookup };
 }
 
 describe('RoomsService.createRecord', () => {
@@ -166,6 +170,44 @@ describe('RoomsService.createRecord', () => {
         review: REVIEW,
       }),
     ).rejects.toBeInstanceOf(BadRequestException);
+  });
+});
+
+describe('RoomsService.createRecord 재시도', () => {
+  const REQUEST_ID = '0b9c1f7e-5c1a-4f0e-9b61-0a3a6a1c2d11';
+  const INPUT = { requestId: REQUEST_ID, restaurantId: 'rest1', visit: VISIT, review: REVIEW };
+  const SAVED = { id: REQUEST_ID, restaurantId: 'rest1', reviews: [{ id: 'review1' }] };
+
+  it('요청 ID를 방문 ID로 저장한다', async () => {
+    const { service, tx } = setup();
+    tx.roomRestaurant.findFirst.mockResolvedValue({ id: 'rest1', name: '단골집', isWishlist: false });
+    await service.createRecord('room1', 'user1', INPUT);
+    expect(tx.roomVisit.create.mock.calls[0][0].data.id).toBe(REQUEST_ID);
+  });
+
+  it('이미 저장된 요청이면 새로 만들지 않고 알림도 보내지 않는다', async () => {
+    const { service, tx, notify, visitLookup } = setup();
+    visitLookup.mockResolvedValue(SAVED);
+    const result = await service.createRecord('room1', 'user1', INPUT);
+    expect(result).toMatchObject({ visitId: REQUEST_ID, reviewId: 'review1' });
+    expect(tx.roomVisit.create).not.toHaveBeenCalled();
+    expect(notify).not.toHaveBeenCalled();
+    // 다른 사람·다른 방의 기록은 돌려주지 않는다
+    expect(visitLookup.mock.calls[0][0].where).toEqual({
+      id: REQUEST_ID,
+      createdById: 'user1',
+      restaurant: { roomId: 'room1' },
+    });
+  });
+
+  it('동시에 두 번 와서 나중 것이 중복으로 실패하면 먼저 저장된 기록을 돌려준다', async () => {
+    const { service, tx, notify, visitLookup } = setup();
+    tx.roomRestaurant.findFirst.mockResolvedValue({ id: 'rest1', name: '단골집', isWishlist: false });
+    tx.roomVisit.create.mockRejectedValue(Object.assign(new Error('dup'), { code: 'P2002' }));
+    visitLookup.mockResolvedValueOnce(null).mockResolvedValue(SAVED);
+    const result = await service.createRecord('room1', 'user1', INPUT);
+    expect(result.visitId).toBe(REQUEST_ID);
+    expect(notify).not.toHaveBeenCalled();
   });
 });
 

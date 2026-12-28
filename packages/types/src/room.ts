@@ -341,6 +341,18 @@ export interface InvitePreview {
   isFull: boolean;
   restaurantCount: number;
   reviewCount: number;
+  /** 점수를 물어본 링크로 들어왔을 때 그 식당 이름 */
+  askedRestaurant: string | null;
   /** 최근 추가된 식당 최대 3곳 */
   recentRestaurants: InvitePreviewRestaurant[];
+}
+
+/** 한 방문의 멤버별 점수. 내 점수를 남기기 전에는 scores가 비어 있다 */
+export interface VisitScores {
+  restaurant: { id: string; name: string; category: string };
+  visitedAt: string;
+  room: { name: string; inviteCode: string; memberCount: number };
+  myRating: number | null;
+  scoredCount: number;
+  scores: { nickname: string; rating: number; isMe: boolean }[];
 }

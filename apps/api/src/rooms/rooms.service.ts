@@ -261,7 +261,7 @@ export class RoomsService {
    * 초대 코드를 가진 사람은 어차피 입장할 수 있으므로 방 이름·방장·식당 이름 수준만 노출하고,
    * 리뷰 본문·멤버 목록·방 ID는 내려주지 않는다.
    */
-  async getInvitePreview(inviteCode: string) {
+  async getInvitePreview(inviteCode: string, visitId?: string) {
     const room = await this.prisma.read.room.findUnique({
       where: { inviteCode },
       select: {
@@ -283,9 +283,18 @@ export class RoomsService {
     });
     if (!room) throw new NotFoundException('유효하지 않은 초대 코드입니다');
 
-    const reviewCount = await this.prisma.read.roomReview.count({
-      where: { visit: { restaurant: { room: { inviteCode } } } },
-    });
+    const [reviewCount, askedVisit] = await Promise.all([
+      this.prisma.read.roomReview.count({
+        where: { visit: { restaurant: { room: { inviteCode } } } },
+      }),
+      // 이 방의 방문일 때만 식당 이름을 알려준다. 점수는 내려주지 않는다 (보고 따라 매기지 않게)
+      visitId
+        ? this.prisma.read.roomVisit.findFirst({
+            where: { id: visitId, restaurant: { room: { inviteCode } } },
+            select: { restaurant: { select: { name: true } } },
+          })
+        : null,
+    ]);
 
     const owner = withProfileImage(room.owner);
     return {
@@ -296,6 +305,7 @@ export class RoomsService {
       isFull: room._count.members >= room.maxMembers,
       restaurantCount: room._count.restaurants,
       reviewCount,
+      askedRestaurant: askedVisit?.restaurant.name ?? null,
       recentRestaurants: room.restaurants.map((r) => ({
         name: r.name,
         category: r.category,
@@ -765,6 +775,9 @@ export class RoomsService {
       throw new NotFoundException('식당을 찾을 수 없습니다');
     }
 
+    const taggedIds = [...new Set(participantIds ?? [])];
+    await this.assertRoomMembers(roomId, taggedIds);
+
     const visit = await measure('visit.create.write', () =>
       this.prisma.write.roomVisit.create({
         data: {
@@ -774,8 +787,8 @@ export class RoomsService {
           memo,
           waitTime,
           isDelivery: isDelivery ?? false,
-          participants: participantIds && participantIds.length > 0
-            ? { create: participantIds.map((uid) => ({ userId: uid })) }
+          participants: taggedIds.length > 0
+            ? { create: taggedIds.map((uid) => ({ userId: uid })) }
             : undefined,
         },
         include: {
@@ -838,6 +851,51 @@ export class RoomsService {
     }
 
     return this.prisma.write.roomVisit.delete({ where: { id: visitId } });
+  }
+
+  /** 참여자 태그는 이 방 멤버만 가능 (방 밖 사용자의 닉네임·프로필이 붙지 않게) */
+  private async assertRoomMembers(roomId: string, userIds: string[]) {
+    if (userIds.length === 0) return;
+    const count = await this.prisma.write.roomMember.count({ where: { roomId, userId: { in: userIds } } });
+    if (count !== userIds.length) throw new BadRequestException('방 멤버만 함께 간 사람으로 선택할 수 있습니다');
+  }
+
+  /**
+   * "친구에게 점수 물어보기" 화면용: 한 방문의 멤버별 점수.
+   * 내 점수를 남기기 전에는 몇 명이 남겼는지만 알려준다.
+   */
+  async getVisitScores(roomId: string, visitId: string, userId: string) {
+    // 방금 저장한 기록을 바로 여는 화면이라 writer에서 읽는다
+    const visit = await this.prisma.write.roomVisit.findFirst({
+      where: { id: visitId, restaurant: { roomId } },
+      select: {
+        visitedAt: true,
+        restaurant: {
+          select: {
+            id: true, name: true, category: true,
+            room: { select: { name: true, inviteCode: true, _count: { select: { members: true } } } },
+          },
+        },
+        reviews: {
+          select: { userId: true, rating: true, user: { select: { nickname: true } } },
+          orderBy: { createdAt: 'asc' },
+        },
+      },
+    });
+    if (!visit) throw new NotFoundException('방문 기록을 찾을 수 없습니다');
+
+    const { room, ...restaurant } = visit.restaurant;
+    const mine = visit.reviews.find((r) => r.userId === userId);
+    return {
+      restaurant,
+      visitedAt: visit.visitedAt,
+      room: { name: room.name, inviteCode: room.inviteCode, memberCount: room._count.members },
+      myRating: mine?.rating ?? null,
+      scoredCount: visit.reviews.length,
+      scores: mine
+        ? visit.reviews.map((r) => ({ nickname: r.user.nickname, rating: r.rating, isMe: r.userId === userId }))
+        : [],
+    };
   }
 
   // ─── 방 내 리뷰 ───
@@ -907,6 +965,7 @@ export class RoomsService {
         category: string; images?: string[]; latitude?: number; longitude?: number;
       };
       clearWishlist?: boolean;
+      requestId?: string;
       visit: { visitedAt: string; memo?: string; waitTime?: string; isDelivery?: boolean };
       review: {
         rating: number; content?: string; wouldRevisit?: number;
@@ -920,6 +979,10 @@ export class RoomsService {
     if (!!restaurantId === !!newRestaurant) {
       throw new BadRequestException('restaurantId와 restaurant 중 하나만 보내야 합니다');
     }
+
+    // 저장은 됐는데 응답을 못 받아 다시 보낸 요청이면 이미 저장된 기록을 돌려준다
+    const saved = await this.findSavedRecord(roomId, userId, input.requestId);
+    if (saved) return saved;
 
     // 카테고리 매핑은 트랜잭션 밖에서 (외부 조회 + 트랜잭션 시간 단축)
     const resolved = newRestaurant ? await this.categoriesService.resolve(newRestaurant.category) : null;
@@ -966,6 +1029,8 @@ export class RoomsService {
 
         const visit = await tx.roomVisit.create({
           data: {
+            // 요청 ID를 방문 ID로 써서 같은 요청이 동시에 두 번 와도 하나만 저장되게 한다 (기본키 중복)
+            ...(input.requestId && { id: input.requestId }),
             restaurantId: restaurant.id, createdById: userId,
             visitedAt: new Date(v.visitedAt), memo: v.memo, waitTime: v.waitTime,
             isDelivery: v.isDelivery ?? false,
@@ -985,7 +1050,13 @@ export class RoomsService {
 
         return { restaurantId: restaurant.id, restaurantName: restaurant.name, visitId: visit.id, reviewId: review.id };
       }),
-    );
+    ).catch(async (err: unknown) => {
+      // 같은 요청 두 개가 동시에 들어와 나중 것이 중복으로 실패한 경우
+      const raced = await this.findSavedRecord(roomId, userId, input.requestId);
+      if (raced) return raced;
+      throw err;
+    });
+    if (!('restaurantName' in result)) return result;
 
     // 알림: 기존 3단계 호출과 같은 알림을 커밋 후에 보낸다
     const user = await this.prisma.read.user.findUnique({ where: { id: userId }, select: { nickname: true } });
@@ -1003,6 +1074,17 @@ export class RoomsService {
       reviewId: result.reviewId,
       isNewRestaurant: !!newRestaurant,
     };
+  }
+
+  /** 같은 요청 ID로 이미 저장된 내 기록. 없으면 null */
+  private async findSavedRecord(roomId: string, userId: string, requestId?: string) {
+    if (!requestId) return null;
+    const visit = await this.prisma.write.roomVisit.findFirst({
+      where: { id: requestId, createdById: userId, restaurant: { roomId } },
+      select: { id: true, restaurantId: true, reviews: { where: { userId }, select: { id: true } } },
+    });
+    if (!visit?.reviews[0]) return null;
+    return { restaurantId: visit.restaurantId, visitId: visit.id, reviewId: visit.reviews[0].id, isNewRestaurant: false };
   }
 
   /** 리뷰 수정 (본인만) */
@@ -1158,6 +1240,12 @@ export class RoomsService {
   async createPoll(roomId: string, userId: string, title: string, options: { label: string; restaurantId?: string }[], endsAt?: string) {
     // 공유 링크는 생성 시점에 발급한다. 링크를 아는 사람만 접근 가능한 랜덤 토큰이고,
     // 응답에는 투표 제목·선택지·득표수만 담긴다 (방 이름·멤버·식당 목록은 노출 안 함).
+    const restaurantIds = [...new Set(options.flatMap((o) => (o.restaurantId ? [o.restaurantId] : [])))];
+    if (restaurantIds.length > 0) {
+      const count = await this.prisma.write.roomRestaurant.count({ where: { id: { in: restaurantIds }, roomId } });
+      if (count !== restaurantIds.length) throw new BadRequestException('이 방에 있는 식당만 선택지로 넣을 수 있습니다');
+    }
+
     const shareToken = randomBytes(12).toString('hex');
     const shareExpiresAt = new Date(Date.now() + RoomsService.POLL_SHARE_TTL_DAYS * 24 * 60 * 60 * 1000);
 

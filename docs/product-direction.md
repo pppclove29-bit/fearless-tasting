@@ -68,6 +68,7 @@
 | `visit_created`, `review_created` | rating, has_content, has_detail_rating | 기록 완주 · 세부 평점 실사용률 |
 | `room_opened` | member_count, restaurant_count, **is_solo** | **활성 방 · 2번째 식당 도달 · 혼자 남은 방** |
 | `rate_viewed` → `rate_searched` → `rate_picked` → `rate_given` → `rate_save_clicked` → `rate_saved` | source, rating | **가입 전 별점 퍼널** (`QuickRateBox`) |
+| `score_viewed` → `score_asked` → `score_answered` | answered, method, scored_count | **친구에게 점수 물어보기** (`/room/score`): 물어본 비율과 답한 비율 |
 | `record_form_opened` | existing_place, from_wishlist | 기록 폼 이탈률 (`review_created` 와 비교) |
 | `poll_created`, `poll_voted`, `poll_shared` | method | 투표 훅 작동 여부 |
 | `shared_poll_viewed`, `shared_poll_voted` | token | **비로그인 참여 전환** |
@@ -82,6 +83,12 @@
 
 - 계속: `rate_viewed` 60명 중 `rate_given` 6명 이상
 - 중단: 1명 이하 · 60명이 안 모이면 판정 보류
+
+### 친구에게 점수 물어보기 (2026-12-28 결정)
+
+11월 9일 이후 만든 방 19개 중 두 명이 점수를 남긴 방은 1개였다. "방에 초대"는 부탁이 크고 이유가 모호해서,
+방금 먹은 가게 하나의 점수를 묻는 링크로 바꿨다 (`/join?code=…&visit=…` → `/room/score`).
+받은 사람이 점수를 남기기 전에는 서버가 다른 사람의 점수와 이름을 내려주지 않는다. 메시지에도 내 점수를 넣지 않는다.
 
 ## 5. 공유 투표 (콜드 스타트 우회)
 

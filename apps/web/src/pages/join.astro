@@ -16,7 +16,8 @@ import BaseLayout from '@/layouts/BaseLayout.astro';
           <span><strong id="invite-owner-name"></strong>님이 초대했어요</span>
         </div>
         <h1 id="invite-room-name" class="invite-room-name"></h1>
-        <p class="invite-stats">
+        <p id="invite-ask" class="invite-empty" hidden></p>
+        <p id="invite-stats" class="invite-stats">
           식당 <strong id="invite-rest-count">0</strong>곳 · 리뷰 <strong id="invite-review-count"
             >0</strong
           >개 · 멤버 <strong id="invite-member-count">0</strong>명
@@ -185,6 +186,8 @@ import BaseLayout from '@/layouts/BaseLayout.astro';
     margin-top: 1rem;
     font-size: 0.85rem;
     color: var(--text-muted);
+    word-break: keep-all;
+    text-wrap: balance;
   }
 
   .invite-login-btn {
@@ -216,9 +219,10 @@ import BaseLayout from '@/layouts/BaseLayout.astro';
 <script>
   import type { InvitePreview } from '@repo/types';
   import { fetchCurrentUser, fetchInvitePreview, joinRoom, showToast } from '@/lib/api';
+  import { scorePath } from '@/lib/ask-score';
   import { trackEvent } from '@/lib/analytics';
 
-  function renderPreview(code: string, preview: InvitePreview) {
+  function renderPreview(code: string, visitId: string | undefined, preview: InvitePreview) {
     const el = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 
     el('invite-owner-name').textContent = preview.owner.nickname;
@@ -262,6 +266,15 @@ import BaseLayout from '@/layouts/BaseLayout.astro';
     el('invite-empty').hidden = preview.restaurantCount > 0;
 
     const btn = el<HTMLButtonElement>('invite-login-btn');
+    if (preview.askedRestaurant) {
+      // 점수를 물어본 링크: 그 식당만 보여준다. 평점이 섞인 목록은 숨긴다 (보고 따라 매기지 않게)
+      el('invite-room-name').textContent = `${preview.askedRestaurant}, 몇\u00a0점이었어요?`;
+      el('invite-ask').textContent = `로그인하면 "${preview.roomName}" 방에 들어가요. 내 점수를 남기면 다른 사람 점수도 볼 수 있어요.`;
+      el('invite-ask').hidden = false;
+      el('invite-stats').hidden = true;
+      list.hidden = true;
+      btn.textContent = '로그인하고 점수 남기기';
+    }
     if (preview.isFull) {
       // 꽉 찬 방이면 가입시켜봐야 입장에서 막히므로 로그인으로 보내지 않는다
       btn.disabled = true;
@@ -269,8 +282,8 @@ import BaseLayout from '@/layouts/BaseLayout.astro';
       el('invite-hint').hidden = true;
     } else {
       btn.addEventListener('click', () => {
-        trackEvent('invite_login_clicked', { restaurant_count: preview.restaurantCount });
-        localStorage.setItem('login_redirect', `/join?code=${encodeURIComponent(code)}`);
+        trackEvent('invite_login_clicked', { restaurant_count: preview.restaurantCount, asked: !!preview.askedRestaurant });
+        localStorage.setItem('login_redirect', `/join?code=${encodeURIComponent(code)}${visitId ? `&visit=${encodeURIComponent(visitId)}` : ''}`);
         location.href = '/login';
       });
     }
@@ -280,6 +293,7 @@ import BaseLayout from '@/layouts/BaseLayout.astro';
       restaurant_count: preview.restaurantCount,
       member_count: preview.memberCount,
       is_full: preview.isFull,
+      asked: !!preview.askedRestaurant,
     });
   }
 
@@ -290,6 +304,7 @@ import BaseLayout from '@/layouts/BaseLayout.astro';
 
     const params = new URLSearchParams(location.search);
     const code = params.get('code')?.trim() || '';
+    const visitId = params.get('visit')?.trim() || undefined;
 
     // 코드 없이 접근 → 홈으로 리다이렉트
     if (!code) {
@@ -308,9 +323,9 @@ import BaseLayout from '@/layouts/BaseLayout.astro';
     if (!user) {
       // 비로그인 → 미리보기를 보여주고, 버튼을 눌렀을 때 로그인 페이지 경유
       try {
-        const preview = await fetchInvitePreview(code);
+        const preview = await fetchInvitePreview(code, visitId);
         statusEl.hidden = true;
-        renderPreview(code, preview);
+        renderPreview(code, visitId, preview);
       } catch (err) {
         showError(err instanceof Error ? err.message : '유효하지 않은 초대 링크입니다.');
       }
@@ -327,7 +342,7 @@ import BaseLayout from '@/layouts/BaseLayout.astro';
           : `"${room.name}" 방에 입장했습니다!`,
         'success',
       );
-      location.href = `/room?id=${room.id}`;
+      location.href = visitId ? scorePath(room.id, visitId) : `/room?id=${room.id}`;
     } catch (err) {
       showError(err instanceof Error ? err.message : '입장에 실패했습니다.');
     }

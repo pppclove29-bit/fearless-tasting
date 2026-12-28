@@ -7,10 +7,20 @@ const TTL_MS = 24 * 60 * 60 * 1000;
 export interface PendingRating {
   place: RecordRestaurantInput;
   rating: number;
+  /** 먹은 날 (YYYY-MM-DD) */
+  visitedAt?: string;
+  /** 저장 요청 ID. 다시 시도해도 같은 기록이 두 번 저장되지 않게 한다 */
+  requestId?: string;
   source: string;
   savedAt: number;
-  /** 방을 이미 만들었으면 재시도할 때 또 만들지 않는다 */
+  /** 저장할 방. 재시도할 때 방을 또 만들거나 다른 방에 저장하지 않게 한다 */
   roomId?: string;
+}
+
+/** 오늘 날짜 (이 기기 시간대, YYYY-MM-DD) */
+export function today(): string {
+  const d = new Date();
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 }
 
 export function savePending(value: PendingRating): boolean {

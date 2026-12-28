@@ -1,4 +1,4 @@
-import { IsString, IsOptional, IsDateString, IsArray, IsIn, MaxLength, IsBoolean } from 'class-validator';
+import { IsString, IsOptional, IsDateString, IsArray, ArrayMaxSize, IsIn, MaxLength, IsBoolean } from 'class-validator';
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 
 const WAIT_TIMES = ['없음', '~10분', '~30분', '~1시간', '1시간+'] as const;
@@ -28,6 +28,7 @@ export class CreateRoomVisitDto {
   @ApiPropertyOptional({ description: '함께 간 멤버 ID 목록' })
   @IsOptional()
   @IsArray()
+  @ArrayMaxSize(20)
   @IsString({ each: true })
   participantIds?: string[];
 }

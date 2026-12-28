@@ -16,14 +16,19 @@ const LIMIT = SOLO_RESTAURANT_LIMIT;
 function run(
   room: { createdAt: Date; _count: { members: number; restaurants: number } } | null,
   body: object = {},
+  savedVisit: object | null = null,
+  path = '/rooms/room1/records',
 ) {
   const findUnique = jest.fn().mockResolvedValue(room);
-  const prisma: PrismaService = { write: { room: { findUnique } } } as never;
+  const findFirst = jest.fn().mockResolvedValue(savedVisit);
+  const prisma: PrismaService = {
+    write: { room: { findUnique }, roomVisit: { findFirst } },
+  } as never;
   const guard = new RoomUnlockedGuard(prisma);
   const ctx = {
-    switchToHttp: () => ({ getRequest: () => ({ params: { id: 'room1' }, body }) }),
+    switchToHttp: () => ({ getRequest: () => ({ params: { id: 'room1' }, body, path }) }),
   } as never as ExecutionContext;
-  return { result: guard.canActivate(ctx), findUnique };
+  return { result: guard.canActivate(ctx), findUnique, findFirst };
 }
 
 describe('소프트 게이트 정책', () => {
@@ -111,6 +116,33 @@ describe('RoomUnlockedGuard', () => {
     await expect(
       run({ createdAt: BEFORE, _count: { members: 1, restaurants: 99 } }).result,
     ).resolves.toBe(true);
+  });
+
+  it('이미 저장된 기록을 다시 보낸 요청은 한도를 채웠어도 통과', async () => {
+    const { result, findFirst } = run(
+      { createdAt: AFTER, _count: { members: 1, restaurants: LIMIT } },
+      { requestId: 'v1', restaurant: { name: 'x' } },
+      { id: 'v1' },
+    );
+    await expect(result).resolves.toBe(true);
+    expect(findFirst.mock.calls[0][0].where).toEqual({ id: 'v1', restaurant: { roomId: 'room1' } });
+  });
+
+  it('식당 추가 경로에 기록용 필드를 끼워 넣어도 한도를 넘지 못한다', async () => {
+    const room = { createdAt: AFTER, _count: { members: 1, restaurants: LIMIT } };
+    for (const body of [{ name: 'x', requestId: 'v1' }, { name: 'x', restaurantId: 'r1' }]) {
+      await expect(
+        run(room, body, { id: 'v1' }, '/rooms/room1/restaurants').result,
+      ).rejects.toBeInstanceOf(ForbiddenException);
+    }
+  });
+
+  it('저장된 적 없는 요청 ID로는 한도를 넘지 못한다', async () => {
+    const { result } = run(
+      { createdAt: AFTER, _count: { members: 1, restaurants: LIMIT } },
+      { requestId: 'v2', restaurant: { name: 'x' } },
+    );
+    await expect(result).rejects.toBeInstanceOf(ForbiddenException);
   });
 
   it('방이 없으면 404', async () => {

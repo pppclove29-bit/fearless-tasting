@@ -31,29 +31,20 @@ import QuickRateBox from '@/components/QuickRateBox.astro';
 
 <script>
   import { createRoom, createRoomRecord, fetchCurrentUser, fetchMyRooms, RestaurantDuplicateError } from '@/lib/api';
-  import { clearPending, loadPending, savePending } from '@/lib/pending-rating';
+  import { clearPending, loadPending, savePending, today } from '@/lib/pending-rating';
   import type { PendingRating } from '@/lib/pending-rating';
+  import { revisitFrom, scorePath } from '@/lib/ask-score';
   import { trackEvent } from '@/lib/analytics';
 
-  function today(): string {
-    const d = new Date();
-    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-  }
-
-  /** 별점만 받았으므로 재방문 의사는 별점에서 정한다 (기본값 "또 가고 싶어요"가 낮은 별점에 붙지 않게) */
-  function revisitFrom(rating: number): number {
-    return Math.min(5, Math.max(1, Math.round(rating)));
-  }
-
   async function record(roomId: string, p: PendingRating) {
-    const visit = { visitedAt: today() };
+    const visit = { visitedAt: p.visitedAt ?? today() };
     const review = { rating: p.rating, content: '', wouldRevisit: revisitFrom(p.rating) };
     try {
-      await createRoomRecord(roomId, { restaurant: p.place, visit, review });
+      return await createRoomRecord(roomId, { requestId: p.requestId, restaurant: p.place, visit, review });
     } catch (err) {
       // 방에 이미 있는 식당이면 새 방문으로 기록한다
       if (!(err instanceof RestaurantDuplicateError)) throw err;
-      await createRoomRecord(roomId, { restaurantId: err.existingId, clearWishlist: err.isWishlist, visit, review });
+      return createRoomRecord(roomId, { requestId: p.requestId, restaurantId: err.existingId, clearWishlist: err.isWishlist, visit, review });
     }
   }
 
@@ -81,12 +72,12 @@ import QuickRateBox from '@/components/QuickRateBox.astro';
         if (!roomId) {
           const room = await createRoom('우리 맛집', { maxMembers: 8, tabWishlistEnabled: true, tabRegionEnabled: true });
           roomId = room.id;
-          savePending({ ...p, roomId });
         }
-        await record(roomId, p);
+        savePending({ ...p, roomId });
+        const { visitId } = await record(roomId, p);
         trackEvent('rate_saved', { source: p.source, rating: p.rating, new_room: !targetRoomId });
         clearPending();
-        location.replace(`/room?id=${encodeURIComponent(roomId)}&rated=1`);
+        location.replace(`${scorePath(roomId, visitId)}&saved=1`);
       } catch (err) {
         show('저장하지 못했어요', err instanceof Error ? err.message : '잠시 뒤에 다시 시도해 주세요.');
         retry.hidden = false;

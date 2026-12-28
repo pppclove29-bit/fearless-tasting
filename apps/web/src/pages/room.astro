@@ -547,6 +547,7 @@ import BaseLayout from '@/layouts/BaseLayout.astro';
     text-decoration: none;
   }
   .solo-invite-text {
+    word-break: keep-all;
     flex: 1;
     display: flex;
     flex-direction: column;
@@ -3516,8 +3517,8 @@ import BaseLayout from '@/layouts/BaseLayout.astro';
       ${currentRoom.inviteRequired ? '<div id="invite-gate-slot"></div>' : currentRoom.members.length === 1 && currentRoom.restaurants.length > 0 ? `
       <div class="solo-invite-banner">
         <div class="solo-invite-text">
-          <strong>${currentRoom.soloRestaurantsLeft != null ? `혼자서는 가본 식당을 ${currentRoom.soloRestaurantsLeft}곳 더 기록할 수 있어요` : '혼자 쓰는 방이에요'}</strong>
-          <span>같이 먹을 사람을 초대하면 제한 없이 기록하고 서로의 리뷰를 비교할 수 있어요.</span>
+          <strong>같이 먹은 사람은 몇 점 줄까요?</strong>
+          <span>친구를 부르면 서로 준 점수를 나란히 볼 수 있어요.</span>
         </div>
         <button type="button" class="solo-invite-btn" id="solo-invite-btn">친구 초대하기</button>
       </div>` : ''}
@@ -6778,12 +6779,6 @@ import BaseLayout from '@/layouts/BaseLayout.astro';
       if (tabParam) {
         const btn = document.querySelector<HTMLButtonElement>(`.room-tab-btn[data-tab="${tabParam}"]`);
         if (btn) btn.click();
-      }
-
-      // 로그인 전에 매긴 별점을 저장한 직후(/start) 안내. 새로고침하면 다시 뜨지 않게 주소에서 지운다
-      if (params.get('rated') === '1') {
-        showToast('별점을 저장했어요. 같이 먹은 사람도 불러보세요.', 'success');
-        history.replaceState(history.state, '', `/room?id=${encodeURIComponent(id)}`);
       }
     } catch (err) {
       console.error('[room] load failed:', err);
