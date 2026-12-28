@@ -7,7 +7,7 @@ import type {
   Inquiry, Notice, PollOption, Poll, SharedPoll, TimelineItem,
   AppNotification, RoomStats, PlatformStats,
   RankingUser, RankingsResponse, DiscoverRestaurant, DiscoverResponse,
-  PublicRoomListItem, PaginatedPublicRooms, InvitePreview,
+  PublicRoomListItem, PaginatedPublicRooms, InvitePreview, VisitScores,
   Board, BoardListItem, PostAuthor, PostListItem, PaginatedPosts, PostDetail, PostRestaurant,
 } from '@repo/types';
 
@@ -448,8 +448,10 @@ export async function joinRoom(inviteCode: string): Promise<Room & { alreadyMemb
 }
 
 /** 초대 링크 미리보기 (비로그인 가능) */
-export async function fetchInvitePreview(inviteCode: string): Promise<InvitePreview> {
-  const res = await apiFetch(`${API_BASE}/rooms/invite/${encodeURIComponent(inviteCode)}`);
+export async function fetchInvitePreview(inviteCode: string, visitId?: string): Promise<InvitePreview> {
+  const res = await apiFetch(
+    `${API_BASE}/rooms/invite/${encodeURIComponent(inviteCode)}${visitId ? `?visit=${encodeURIComponent(visitId)}` : ''}`,
+  );
   await throwIfNotOk(res, '초대 정보를 불러오지 못했습니다.');
   return res.json();
 }
@@ -570,6 +572,8 @@ export async function createRoomRecord(
     restaurantId?: string;
     restaurant?: RecordRestaurantInput;
     clearWishlist?: boolean;
+    /** 같은 값으로 다시 보내면 서버가 새로 만들지 않고 이미 저장된 기록을 돌려준다 */
+    requestId?: string;
     visit: { visitedAt: string; memo?: string; waitTime?: string };
     review: ReviewData;
   },
@@ -704,6 +708,13 @@ export async function updateRoomVisit(
 }
 
 // ─── 리뷰 ───
+
+/** 한 방문의 멤버별 점수 (내 점수를 남기기 전에는 다른 사람 점수가 비어 있다) */
+export async function fetchVisitScores(roomId: string, visitId: string): Promise<VisitScores> {
+  const res = await apiFetch(`${API_BASE}/rooms/${encodeURIComponent(roomId)}/visits/${encodeURIComponent(visitId)}/scores`);
+  await throwIfNotOk(res, '점수를 불러오지 못했어요.');
+  return res.json();
+}
 
 /** 방문 기록에 리뷰 작성 */
 export async function createRoomReview(

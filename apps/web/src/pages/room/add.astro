@@ -419,7 +419,7 @@ import BaseLayout from '@/layouts/BaseLayout.astro';
   .done-icon { font-size: 3rem; margin-bottom: 0.5rem; }
   .done-title { font-size: 1.2rem; font-weight: 700; color: var(--text-heading); margin-bottom: 0.3rem; }
   .done-desc { font-size: 0.82rem; color: var(--text-muted); margin-bottom: 1.5rem; }
-  .done-actions { display: flex; flex-direction: column; gap: 0.5rem; max-width: 240px; margin: 0 auto; }
+  .done-actions { display: flex; flex-direction: column; gap: 0.5rem; max-width: 280px; margin: 0 auto; }
   .done-actions a, .done-actions button {
     padding: 0.6rem 1rem;
     border-radius: 10px;
@@ -520,6 +520,7 @@ import BaseLayout from '@/layouts/BaseLayout.astro';
     fetchActiveCategories,
   } from '@/lib/api';
   import type { AuthUser, RoomDetailResponse, CategoryPublic, RecordRestaurantInput } from '@/lib/api';
+  import { scorePath } from '@/lib/ask-score';
   import { maybeRequestPushAfterCommit } from '@/lib/push-onboard';
   import { trackEvent } from '@/lib/analytics';
 
@@ -777,7 +778,8 @@ import BaseLayout from '@/layouts/BaseLayout.astro';
           <div class="done-title">등록 완료!</div>
           <div class="done-desc">식당, 방문, 리뷰가 모두 저장되었습니다.</div>
           <div class="done-actions">
-            <a href="${isExisting ? `/room/restaurant?roomId=${roomId}&id=${existingRestId}` : `/room?id=${roomId}`}" class="done-btn-primary">${isExisting ? '식당으로 돌아가기' : '방으로 돌아가기'}</a>
+            <a href="/rooms" class="done-btn-primary" id="done-ask">같이 먹은 사람에게 점수 물어보기</a>
+            <a href="${isExisting ? `/room/restaurant?roomId=${roomId}&id=${existingRestId}` : `/room?id=${roomId}`}" class="done-btn-secondary">${isExisting ? '식당으로 돌아가기' : '방으로 돌아가기'}</a>
             <button type="button" class="done-btn-secondary" id="btn-add-more">하나 더 등록하기</button>
           </div>
         </div>
@@ -806,6 +808,9 @@ import BaseLayout from '@/layouts/BaseLayout.astro';
     }
 
     // ── 스텝 네비게이션 ──
+    let sentKey = '';
+    let requestId: string | undefined;
+
     function goToStep(step: number) {
       currentStep = step;
       document.getElementById('step-1')!.classList.toggle('active', step === 1);
@@ -1322,7 +1327,7 @@ import BaseLayout from '@/layouts/BaseLayout.astro';
         const visitDate = dateUnknown.checked ? today : dateInput.value;
         const reviewContent = (document.getElementById('review-content') as HTMLTextAreaElement).value.trim();
 
-        await createRoomRecord(roomId!, {
+        const record: Omit<Parameters<typeof createRoomRecord>[1], 'requestId'> = {
           restaurantId: isExisting ? existingRestId! : undefined,
           restaurant: restaurantInput,
           // 위시리스트에서 온 경우: 같은 트랜잭션에서 위시리스트 해제
@@ -1342,8 +1347,16 @@ import BaseLayout from '@/layouts/BaseLayout.astro';
             cleanlinessRating: detailRatings.cleanliness || undefined,
             accessibilityRating: detailRatings.accessibility || undefined,
           },
-        });
+        };
+        // 응답을 못 받고 같은 내용을 다시 보내면 같은 ID라서 두 번 저장되지 않는다. 내용을 고치면 새 ID를 쓴다
+        const recordKey = JSON.stringify(record);
+        if (recordKey !== sentKey) {
+          sentKey = recordKey;
+          requestId = crypto.randomUUID?.();
+        }
+        const { visitId } = await createRoomRecord(roomId!, { requestId, ...record });
 
+        (document.getElementById('done-ask') as HTMLAnchorElement).href = scorePath(roomId!, visitId);
         goToStep(3);
 
         // 리뷰까지 성공적으로 작성한 시점에 푸시 권한 요청 (처음 1회)

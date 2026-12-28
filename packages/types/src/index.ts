@@ -35,6 +35,7 @@ export type {
   PaginatedPublicRooms,
   InvitePreview,
   InvitePreviewRestaurant,
+  VisitScores,
 } from './room';
 export type { Inquiry } from './inquiry';
 export type { Notice } from './notice';

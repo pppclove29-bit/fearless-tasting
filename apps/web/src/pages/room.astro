@@ -6780,12 +6780,6 @@ import BaseLayout from '@/layouts/BaseLayout.astro';
         const btn = document.querySelector<HTMLButtonElement>(`.room-tab-btn[data-tab="${tabParam}"]`);
         if (btn) btn.click();
       }
-
-      // 로그인 전에 매긴 별점을 저장한 직후(/start) 안내. 새로고침하면 다시 뜨지 않게 주소에서 지운다
-      if (params.get('rated') === '1') {
-        showToast('별점을 저장했어요. 같이 먹은 사람도 불러보세요.', 'success');
-        history.replaceState(history.state, '', `/room?id=${encodeURIComponent(id)}`);
-      }
     } catch (err) {
       console.error('[room] load failed:', err);
       loadingMsg.hidden = true;

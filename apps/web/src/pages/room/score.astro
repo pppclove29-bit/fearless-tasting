@@ -1,0 +1,225 @@
+---
+import BaseLayout from '@/layouts/BaseLayout.astro';
+---
+
+<BaseLayout title="점수 모으기" description="같이 먹은 사람과 점수를 비교해보세요." noindex>
+  <div class="score-page">
+    <p id="score-status" class="score-status" role="status">불러오는 중이에요</p>
+    <section id="score-card" class="score-card" hidden>
+      <p id="score-place" class="score-place"></p>
+      <h1 id="score-title" tabindex="-1"></h1>
+      <p id="score-desc" class="score-desc"></p>
+
+      <div id="score-form" hidden>
+        <div class="score-stars" role="group" aria-label="별점">
+          {[1, 2, 3, 4, 5].map((n) => (
+            <button type="button" data-star={n} aria-label={`${n}점`} aria-pressed="false">
+              <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87L18.18 22 12 18.27 5.82 22 7 14.14l-5-4.87 6.91-1.01L12 2z"/></svg>
+            </button>
+          ))}
+        </div>
+        <button type="button" id="score-save" class="score-btn score-btn-main" disabled>내 점수 남기기</button>
+      </div>
+
+      <div id="score-result" hidden>
+        <ul id="score-list" class="score-list"></ul>
+        <button type="button" id="score-kakao" class="score-btn score-btn-kakao">카카오톡으로 물어보기</button>
+        <button type="button" id="score-copy" class="score-btn">링크 복사</button>
+        <p id="score-note" class="score-note"></p>
+      </div>
+      <p id="score-error" class="score-error" role="alert" hidden></p>
+    </section>
+    <a id="score-room" class="score-room" hidden>방으로 가기</a>
+  </div>
+</BaseLayout>
+
+<style>
+  .score-page { max-width: 480px; margin: 0 auto; padding: 1rem 0; text-align: center; }
+  .score-status { padding: 2rem 0; font-size: 0.92rem; color: var(--text-sub); }
+  .score-card { background: var(--bg-card); border: 1px solid var(--border); border-radius: 14px; padding: 1.75rem 1.25rem; }
+  .score-place { margin: 0 0 0.35rem; font-size: 0.88rem; color: var(--text-sub); overflow-wrap: anywhere; }
+  .score-card h1 { margin: 0; font-size: 1.3rem; font-weight: 800; color: var(--text-heading); letter-spacing: -0.01em; word-break: keep-all; overflow-wrap: anywhere; outline: none; }
+  .score-desc { text-wrap: balance; margin: 0.45rem 0 0; font-size: 0.92rem; line-height: 1.6; color: var(--text-sub); word-break: keep-all; }
+  .score-stars { display: flex; justify-content: center; gap: 0.15rem; margin: 1.1rem 0; }
+  .score-stars button { width: 54px; height: 54px; padding: 7px; background: none; border: none; color: var(--border-mid); cursor: pointer; }
+  .score-stars button.on { color: #f59e0b; }
+  .score-stars button:focus-visible { outline: 2px solid var(--text-heading); border-radius: 8px; }
+  .score-list { list-style: none; margin: 1.2rem 0; padding: 0; text-align: left; border-top: 1px solid var(--border); }
+  .score-list :global(li) { display: flex; justify-content: space-between; align-items: center; gap: 0.75rem; min-height: 52px; border-bottom: 1px solid var(--border); }
+  .score-list :global(.score-name) { min-width: 0; font-size: 0.95rem; font-weight: 600; color: var(--text-heading); overflow-wrap: anywhere; }
+  .score-list :global(.score-value) { flex-shrink: 0; font-size: 1.05rem; font-weight: 800; color: var(--text-heading); }
+  .score-list :global(.score-value.waiting) { font-size: 0.88rem; font-weight: 500; color: var(--text-muted); }
+  .score-list :global(.score-value i) { color: #f59e0b; font-style: normal; margin-right: 0.2rem; }
+  .score-btn { width: 100%; min-height: 50px; padding: 0.75rem; font: inherit; font-size: 0.95rem; font-weight: 700; cursor: pointer; border-radius: 10px; background: transparent; color: var(--text-heading); border: 1px solid var(--border-mid); }
+  .score-btn + .score-btn { margin-top: 0.5rem; }
+  .score-btn-main { background: var(--text-heading); color: var(--bg); border-color: transparent; }
+  .score-btn-kakao { background: #fee500; color: #191919; border-color: transparent; }
+  .score-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+  .score-btn:focus-visible, .score-room:focus-visible { outline: 2px solid var(--text-heading); outline-offset: 2px; }
+  .score-note { margin: 0.75rem 0 0; font-size: 0.8rem; line-height: 1.5; color: var(--text-muted); word-break: keep-all; overflow-wrap: anywhere; }
+  .score-error { margin: 0.9rem 0 0; font-size: 0.88rem; color: #dc2626; word-break: keep-all; }
+  .score-room { display: inline-flex; align-items: center; min-height: 48px; margin-top: 0.75rem; padding: 0 1rem; font-size: 0.92rem; color: var(--text-sub); text-decoration: underline; text-underline-offset: 3px; }
+  .score-room[hidden] { display: none; }
+</style>
+
+<script>
+  import type { VisitScores } from '@repo/types';
+  import { createRoomReview, fetchCurrentUser, fetchVisitScores, showToast } from '@/lib/api';
+  import { copyAsk, revisitFrom, scorePath, sendAsk } from '@/lib/ask-score';
+  import { maybeRequestPushAfterCommit } from '@/lib/push-onboard';
+  import { trackEvent } from '@/lib/analytics';
+
+  /** 점수 차이를 한 줄로. 둘일 때만 차이를 말하고, 셋 이상은 평균 */
+  function summary(scores: VisitScores['scores']): string {
+    const values = scores.map((s) => s.rating);
+    if (values.length === 2) {
+      const gap = Math.abs(values[0] - values[1]);
+      return gap === 0 ? '점수가 똑같아요' : `${gap}점 차이 나요`;
+    }
+    return `${values.length}명 평균 ${(values.reduce((a, b) => a + b, 0) / values.length).toFixed(1)}점`;
+  }
+
+  async function initScorePage() {
+    const card = document.getElementById('score-card');
+    if (!card) return;
+    const $ = <T extends HTMLElement>(id: string) => document.getElementById(`score-${id}`) as T;
+    const params = new URLSearchParams(location.search);
+    const roomId = params.get('roomId') ?? '';
+    const visitId = params.get('visit') ?? '';
+    if (!roomId || !visitId) { location.replace('/rooms'); return; }
+
+    const roomLink = $<HTMLAnchorElement>('room');
+    roomLink.href = `/room?id=${encodeURIComponent(roomId)}`;
+    const save = $<HTMLButtonElement>('save');
+    const stars = Array.from(card.querySelectorAll<HTMLButtonElement>('[data-star]'));
+    let data: VisitScores;
+    let rating = 0;
+
+    function row(name: string, value: number | null) {
+      const li = document.createElement('li');
+      const who = document.createElement('span');
+      who.className = 'score-name';
+      who.textContent = name;
+      const score = document.createElement('span');
+      score.className = value === null ? 'score-value waiting' : 'score-value';
+      if (value === null) {
+        score.textContent = '답을 기다려요';
+      } else {
+        const star = document.createElement('i');
+        star.textContent = '★';
+        star.setAttribute('aria-hidden', 'true');
+        score.append(star, `${value}점`);
+      }
+      li.append(who, score);
+      return li;
+    }
+
+    function render() {
+      const { restaurant, scores, scoredCount, myRating, room } = data;
+      const asking = myRating === null;
+      $('status').hidden = true;
+      card!.hidden = false;
+      // 점수를 남기기 전에는 방으로 보내지 않는다 (방에서 다른 사람 점수를 먼저 보게 된다)
+      roomLink.hidden = asking;
+      $('form').hidden = !asking;
+      $('result').hidden = asking;
+      const [, month, day] = data.visitedAt.slice(0, 10).split('-').map(Number);
+      $('place').textContent = `${restaurant.name} · ${month}월 ${day}일`;
+      if (asking) {
+        $('title').textContent = '몇 점이었어요?';
+        $('desc').textContent = scoredCount > 0
+          ? `${scoredCount}명이 점수를 남겼어요. 내 점수를 남기면 볼 수 있어요.`
+          : '별을 눌러 점수를 남겨주세요.';
+        return;
+      }
+      const alone = scores.length === 1;
+      $('title').textContent = alone ? '같이 먹은 사람은 몇 점일까요?' : summary(scores);
+      $('desc').textContent = alone ? '내 점수는 상대가 점수를 남긴 뒤에 보여요.' : '';
+      $('desc').hidden = !alone;
+      $('list').replaceChildren(
+        ...scores.map((s) => row(s.isMe ? `${s.nickname} (나)` : s.nickname, s.rating)),
+        ...(alone ? [row('같이 먹은 사람', null)] : []),
+      );
+      $('kakao').textContent = alone ? '카카오톡으로 물어보기' : '카카오톡으로 더 물어보기';
+      $('note').textContent = `링크로 들어오면 "${room.name}" 방의 멤버가 돼요.`;
+    }
+
+    async function load() {
+      data = await fetchVisitScores(roomId, visitId);
+      render();
+    }
+
+    function fail(err: unknown) {
+      $('status').textContent = err instanceof Error ? err.message : '점수를 불러오지 못했어요.';
+      roomLink.hidden = false;
+    }
+
+    stars.forEach((star, i) => star.addEventListener('click', () => {
+      rating = i + 1;
+      stars.forEach((s, j) => {
+        s.classList.toggle('on', j <= i);
+        s.setAttribute('aria-pressed', String(j === i));
+      });
+      save.disabled = false;
+      save.textContent = `${rating}점 남기기`;
+    }));
+
+    save.addEventListener('click', async () => {
+      if (!rating) return;
+      save.disabled = true;
+      $('error').hidden = true;
+      try {
+        await createRoomReview(roomId, visitId, { rating, content: '', wouldRevisit: revisitFrom(rating) });
+        trackEvent('score_answered', { rating, scored_count: data.scoredCount + 1 });
+      } catch (err) {
+        // 저장됐는데 응답만 못 받은 경우가 있으니 다시 읽어보고, 정말 없을 때만 오류를 보여준다
+        const latest = await fetchVisitScores(roomId, visitId).catch(() => null);
+        if (latest?.myRating == null) {
+          $('error').textContent = err instanceof Error ? err.message : '점수를 저장하지 못했어요.';
+          $('error').hidden = false;
+          save.disabled = false;
+          return;
+        }
+      }
+      await load().catch(fail);
+      $('title').focus();
+    });
+
+    $('kakao').addEventListener('click', async () => {
+      if (!(await sendAsk(data, visitId))) {
+        showToast('카카오톡을 열지 못했어요. 링크를 복사해서 보내주세요.', 'info');
+        return;
+      }
+      maybeRequestPushAfterCommit('score_ask').catch(() => {});
+    });
+    $('copy').addEventListener('click', async () => {
+      const copied = await copyAsk(data, visitId);
+      showToast(copied ? '링크를 복사했어요. 같이 먹은 사람에게 보내주세요.' : '복사하지 못했어요. 다시 눌러주세요.', copied ? 'success' : 'info');
+    });
+
+    // 물어보고 돌아왔을 때 새 점수가 있으면 바로 보이게 한다
+    const refresh = () => {
+      if (!document.hidden && data?.myRating != null) load().catch(() => {});
+    };
+    document.addEventListener('visibilitychange', refresh);
+    document.addEventListener('astro:before-swap', () => document.removeEventListener('visibilitychange', refresh), { once: true });
+
+    if (!(await fetchCurrentUser())) {
+      localStorage.setItem('login_redirect', scorePath(roomId, visitId));
+      location.replace('/login');
+      return;
+    }
+    try {
+      await load();
+      trackEvent('score_viewed', { answered: data!.myRating !== null, scored_count: data!.scoredCount });
+      if (params.get('saved') === '1') {
+        showToast('별점을 저장했어요.', 'success');
+        history.replaceState(history.state, '', scorePath(roomId, visitId));
+      }
+    } catch (err) {
+      fail(err);
+    }
+  }
+
+  document.addEventListener('astro:page-load', initScorePage);
+</script>

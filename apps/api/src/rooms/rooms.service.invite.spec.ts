@@ -60,6 +60,7 @@ describe('RoomsService.getInvitePreview', () => {
       isFull: true,
       restaurantCount: 5,
       reviewCount: 7,
+      askedRestaurant: null,
       recentRestaurants: [
         { name: '돈까스집', category: '일식', neighborhood: '역삼동', avgRating: 4 },
         { name: '가고싶은곳', category: '한식', neighborhood: '성수동', avgRating: null },
