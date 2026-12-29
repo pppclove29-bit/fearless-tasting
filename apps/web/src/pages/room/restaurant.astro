@@ -28,6 +28,12 @@ import BaseLayout from '@/layouts/BaseLayout.astro';
 </style>
 
 <style is:global>
+  /* 내 점수를 남기기 전: 남의 점수는 가린다 */
+  .scores-hidden { margin-bottom: 1rem; padding: 18px; border-radius: 20px; background: var(--brand-tint); word-break: keep-all; }
+  .scores-hidden b { display: block; font-size: 17px; letter-spacing: -0.02em; color: var(--text-heading); }
+  .scores-hidden p { margin: 2px 0 14px; font-size: 14px; color: var(--text-sub); }
+  .scores-hidden a { display: inline-flex; align-items: center; height: 44px; padding: 0 16px; border-radius: 12px; background: var(--brand); color: var(--on-brand); font-size: 15px; font-weight: 700; text-decoration: none; }
+
   /* 브레드크럼 */
   .breadcrumb {
     display: flex;
@@ -2171,7 +2177,7 @@ import BaseLayout from '@/layouts/BaseLayout.astro';
       `;
     }
 
-    function renderVisitCard(visit: RoomVisitWithDetails, index: number): string {
+    function renderVisitCard(visit: RoomVisitWithDetails, index: number, scoresHidden: boolean): string {
       const canDeleteVisit = visit.createdById === currentUser.id || isManagerOrAbove();
       const participantsHtml = visit.participants && visit.participants.length > 0
         ? visit.participants.map((p) => escapeHtml(p.user.nickname)).join(', ')
@@ -2223,6 +2229,9 @@ import BaseLayout from '@/layouts/BaseLayout.astro';
            </div>`;
 
       const reviewsHtml = visit.reviews.map(renderReviewCard).join('');
+      const emptyReviewText = scoresHidden && visit._count.reviews > 0
+        ? `${visit._count.reviews}명이 점수를 남겼어요. 내 점수를 남기면 볼 수 있어요.`
+        : '이 방문에 대한 리뷰를 남겨보세요';
 
       const isDateUnknown = visit.memo?.startsWith('(날짜 미상)') ?? false;
       const displayMemo = isDateUnknown ? (visit.memo?.replace('(날짜 미상) ', '').replace('(날짜 미상)', '') || '') : (visit.memo || '');
@@ -2238,7 +2247,7 @@ import BaseLayout from '@/layouts/BaseLayout.astro';
           </div>
           ${displayMemo ? `<div class="visit-memo">${escapeHtml(displayMemo)}</div>` : ''}
           <div class="visit-reviews">
-            ${reviewsHtml || '<p class="empty-text" style="padding:0.75rem 0;">이 방문에 대한 리뷰를 남겨보세요</p>'}
+            ${reviewsHtml || `<p class="empty-text" style="padding:0.75rem 0;">${emptyReviewText}</p>`}
           </div>
           ${reviewFormHtml}
         </div>
@@ -2268,6 +2277,19 @@ import BaseLayout from '@/layouts/BaseLayout.astro';
     }
 
     function renderRatingSummary(detail: Awaited<ReturnType<typeof fetchRoomRestaurant>>) {
+      if (detail.scoresHidden) {
+        const scoredCount = detail.visits.reduce((sum, v) => sum + v._count.reviews, 0);
+        const latest = [...detail.visits].sort((a, b) => new Date(b.visitedAt).getTime() - new Date(a.visitedAt).getTime())[0];
+        ratingSummary.innerHTML = `
+          <div class="scores-hidden">
+            <b>내 점수를 남기면 모두의 점수가 보여요</b>
+            <p>점수 ${scoredCount}개가 기다리고 있어요.</p>
+            <a href="${scorePath(currentRoom.id, latest.id)}">점수 남기기</a>
+          </div>`;
+        ratingSummary.hidden = false;
+        return;
+      }
+
       const allReviews = detail.visits.flatMap(v => v.reviews);
       if (allReviews.length === 0) {
         ratingSummary.innerHTML = `
@@ -2375,7 +2397,7 @@ import BaseLayout from '@/layouts/BaseLayout.astro';
           : '';
 
         const visitsHtml = sortedVisits.length > 0
-          ? sortedVisits.map((v, i) => renderVisitCard(v, i)).join('')
+          ? sortedVisits.map((v, i) => renderVisitCard(v, i, detail.scoresHidden)).join('')
           : '';
 
         const hasCoords = detail.latitude != null && detail.longitude != null;
@@ -2394,7 +2416,7 @@ import BaseLayout from '@/layouts/BaseLayout.astro';
             ${detail.isWishlist ? `
               <div class="wishlist-detail-actions">
                 <a href="/room/add?roomId=${currentRoom.id}&restaurantId=${restaurantId}&fromWishlist=1" class="btn-primary-sm btn-convert-wishlist">가본 식당으로 등록</a>
-                <button type="button" class="btn-outline-sm" id="remove-wishlist-btn">위시리스트에서 제거</button>
+                <button type="button" class="btn-outline-sm" id="remove-wishlist-btn">가고 싶은 곳에서 빼기</button>
               </div>
             ` : ''}
             ${(() => {
@@ -2466,7 +2488,7 @@ import BaseLayout from '@/layouts/BaseLayout.astro';
               if (sameCategory.length === 0 && nearby.length === 0) return '';
 
               const renderCard = (r: Rest) => {
-                const rating = r.avgRating != null ? `★ ${r.avgRating.toFixed(1)}` : '리뷰 없음';
+                const rating = r.avgRating != null ? `★ ${r.avgRating.toFixed(1)}` : r._count.reviews > 0 ? '점수 남기면 보여요' : '리뷰 없음';
                 return `
                   <a class="similar-rest-card" href="/room/restaurant?roomId=${currentRoom.id}&id=${r.id}">
                     <div class="similar-rest-name">${escapeHtml(r.name)}</div>
@@ -2608,10 +2630,10 @@ import BaseLayout from '@/layouts/BaseLayout.astro';
         document.getElementById('remove-wishlist-btn')?.addEventListener('click', async () => {
           try {
             await toggleRestaurantWishlist(currentRoom.id, restaurantId);
-            showToast('위시리스트에서 제거되었습니다.', 'success');
+            showToast('가고 싶은 곳에서 뺐어요.', 'success');
             loadRestaurantDetail();
           } catch {
-            showToast('위시리스트 변경에 실패했습니다.');
+            showToast('빼지 못했어요. 다시 시도해 주세요.');
           }
         });
 

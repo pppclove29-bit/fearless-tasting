@@ -9,6 +9,8 @@ interface Props {
   ogImage?: string;
   ogImageAlt?: string;
   noindex?: boolean;
+  /** 화면 안에 위 막대와 아래 단추가 따로 있는 페이지: 휴대폰에서 서비스 헤더·푸터를 숨긴다 */
+  appBar?: boolean;
 }
 
 const {
@@ -17,6 +19,7 @@ const {
   ogImage,
   ogImageAlt = '무모한 시식가 — 프라이빗 맛집 리뷰 공유 플랫폼',
   noindex = false,
+  appBar = false,
 } = Astro.props;
 const siteOrigin = (Astro.site ?? Astro.url.origin).toString().replace(/\/$/, '');
 // build.format 'file' 이라 정적 페이지의 Astro.url.pathname 이 '/guide/x.html' 로 잡힌다.
@@ -170,7 +173,7 @@ const resolvedOgImage = ogImage
       });
     </script>
   </head>
-  <body>
+  <body class:list={{ 'app-bar': appBar }}>
     <header>
       <nav aria-label="메인 내비게이션">
         <a href="/" class="nav-brand"><img src="/favicon.svg" alt="" width="28" height="28" />무모한 시식가</a>

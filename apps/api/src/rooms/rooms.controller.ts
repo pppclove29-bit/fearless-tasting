@@ -420,9 +420,10 @@ export class RoomsController {
   async findRestaurantDetail(
     @Param('id') id: string,
     @Param('rid') rid: string,
+    @CurrentUser() user: { id: string },
     @Req() req: RequestWithRoomMember,
   ) {
-    const detail = await this.roomsService.findRestaurantDetail(id, rid);
+    const detail = await this.roomsService.findRestaurantDetail(id, rid, user.id);
     return { ...detail, myRole: req.roomMember.role };
   }
 
@@ -666,8 +667,8 @@ export class RoomsController {
   @UseGuards(RoomMemberGuard)
   @ApiOperation({ summary: '방 활동 타임라인' })
   @ApiParam({ name: 'id', description: '방 ID' })
-  getTimeline(@Param('id') id: string) {
-    return this.roomsService.getTimeline(id);
+  getTimeline(@Param('id') id: string, @CurrentUser() user: { id: string }) {
+    return this.roomsService.getTimeline(id, user.id);
   }
 
   // ─── 리뷰 비교 ───
@@ -678,8 +679,8 @@ export class RoomsController {
   @ApiOperation({ summary: '식당별 멤버 리뷰 비교' })
   @ApiParam({ name: 'id', description: '방 ID' })
   @ApiParam({ name: 'rid', description: '식당 ID' })
-  compareReviews(@Param('id') id: string, @Param('rid') rid: string) {
-    return this.roomsService.compareReviews(id, rid);
+  compareReviews(@Param('id') id: string, @Param('rid') rid: string, @CurrentUser() user: { id: string }) {
+    return this.roomsService.compareReviews(id, rid, user.id);
   }
 
 }
