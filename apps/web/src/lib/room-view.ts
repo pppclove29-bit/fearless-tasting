@@ -29,11 +29,13 @@ export const esc = (text: string) => text.replace(/[&<>"']/g, (c) => ESCAPES[c])
 
 const FACE_COLORS = 6;
 
-function face(room: RoomDetailResponse, m: RoomMemberInfo): string {
+/** 색은 방에 들어온 순서로 정한다. 방을 나간 사람은 마지막 색 */
+export function face(room: RoomDetailResponse, m: Pick<RoomMemberInfo, 'userId'> & { user: { nickname: string; profileImageUrl: string | null } }): string {
   const order = room.members.findIndex((x) => x.userId === m.userId);
+  const color = order < 0 ? FACE_COLORS - 1 : order % FACE_COLORS;
   return m.user.profileImageUrl
     ? `<i class="rv-face"><img src="${esc(m.user.profileImageUrl)}" alt="" /></i>`
-    : `<i class="rv-face rv-face--${order % FACE_COLORS}">${esc([...m.user.nickname][0] ?? '?')}</i>`;
+    : `<i class="rv-face rv-face--${color}">${esc([...m.user.nickname][0] ?? '?')}</i>`;
 }
 
 /** 겹친 멤버 얼굴. 5명까지는 모두, 그보다 많으면 4명과 "+N" */
@@ -44,7 +46,7 @@ export function facesHtml(room: RoomDetailResponse, myId: string): string {
 }
 
 /** 나를 맨 앞에 두고 나머지는 방의 멤버 순서를 지킨다 (줄마다 자리가 바뀌지 않게) */
-function membersMeFirst(room: RoomDetailResponse, myId: string): RoomMemberInfo[] {
+export function membersMeFirst(room: RoomDetailResponse, myId: string): RoomMemberInfo[] {
   return [...room.members].sort((a, b) => Number(b.userId === myId) - Number(a.userId === myId));
 }
 
@@ -146,8 +148,8 @@ export function closeSheet(): void {
   closeOpenSheet?.();
 }
 
-/** 아래에서 올라오는 시트. 바깥이나 Esc로 닫고, 닫으면 원래 있던 자리로 초점을 돌려준다 */
-export function openSheet(title: string, bodyHtml: string): { el: HTMLElement; close: () => void } {
+/** 아래에서 올라오는 시트. 바깥이나 Esc로 닫고, 닫으면 원래 있던 자리로 초점을 돌려준다. 입력하는 시트(form)는 쓰던 것이 날아가지 않게 바깥을 눌러도 닫지 않는다 */
+export function openSheet(title: string, bodyHtml: string, { form = false } = {}): { el: HTMLElement; close: () => void } {
   closeSheet();
   const before = document.activeElement as HTMLElement | null;
   const dim = document.createElement('div');
@@ -168,7 +170,7 @@ export function openSheet(title: string, bodyHtml: string): { el: HTMLElement; c
     before?.focus({ preventScroll: true });
   }
   dim.addEventListener('click', (e) => {
-    if (e.target === dim) close();
+    if (e.target === dim && !form) close();
   });
   document.addEventListener('keydown', onKey);
   document.addEventListener('astro:before-swap', close);
