@@ -149,8 +149,8 @@ import BaseLayout from '@/layouts/BaseLayout.astro';
 
   .btn-create-room {
     padding: 0.5rem 1rem;
-    background: var(--text-heading);
-    color: var(--bg);
+    background: var(--brand);
+    color: var(--on-brand);
     border: none;
     border-radius: 8px;
     font-size: 0.82rem;
@@ -356,8 +356,8 @@ import BaseLayout from '@/layouts/BaseLayout.astro';
 
   .btn-primary {
     padding: 0.65rem 1.1rem;
-    background: var(--text-heading);
-    color: var(--bg);
+    background: var(--brand);
+    color: var(--on-brand);
     border: none;
     border-radius: 10px;
     font-size: 0.875rem;
@@ -417,6 +417,7 @@ import BaseLayout from '@/layouts/BaseLayout.astro';
     color: var(--text-sub);
   }
   .room-role.owner { background: #fef3c7; color: #92400e; }
+  [data-theme="dark"] .room-role.owner { background: #493719; color: #ffcb50; }
   .room-role.manager { background: #dbeafe; color: #1d4ed8; }
 
   .room-chevron { color: var(--text-muted); flex-shrink: 0; }
@@ -429,8 +430,8 @@ import BaseLayout from '@/layouts/BaseLayout.astro';
   .empty-cta {
     margin-top: 1rem;
     padding: 0.65rem 1.3rem;
-    background: var(--text-heading);
-    color: var(--bg);
+    background: var(--brand);
+    color: var(--on-brand);
     border-radius: 100px;
     font-size: 0.85rem;
     font-weight: 700;
@@ -452,7 +453,7 @@ import BaseLayout from '@/layouts/BaseLayout.astro';
   .sheet-option { display: flex; align-items: center; width: 100%; padding: 0.75rem 0.5rem; background: none; border: none; border-radius: 8px; font-size: 0.875rem; color: var(--text-sub); cursor: pointer; font-family: inherit; }
   .sheet-option:hover { background: var(--bg-hover); }
   .sheet-option.active { color: var(--text-heading); font-weight: 600; }
-  .sheet-option.active::before { content: ''; display: inline-block; width: 6px; height: 6px; background: var(--text-heading); border-radius: 50%; margin-right: 0.6rem; }
+  .sheet-option.active::before { content: ''; display: inline-block; width: 6px; height: 6px; background: var(--brand); border-radius: 50%; margin-right: 0.6rem; }
 
   .public-toggle-row {
     display: flex;

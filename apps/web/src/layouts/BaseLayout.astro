@@ -28,7 +28,7 @@ const canonicalURL = new URL(canonicalPath, siteOrigin);
 const fullTitle = title.includes('무모한 시식가') ? title : `${title} | 무모한 시식가`;
 const resolvedOgImage = ogImage
   ? new URL(ogImage, siteOrigin).href
-  : `${siteOrigin}/og-image.png`;
+  : `${siteOrigin}/og-image.png?v=2`;
 ---
 
 <html lang="ko">
@@ -38,11 +38,11 @@ const resolvedOgImage = ogImage
     <meta name="description" content={description} />
     <meta name="keywords" content="무모한시식가, 무모한 시식가, 프라이빗 맛집 리뷰, 맛집 공유 앱, 맛집 리스트 정리, 맛집 기록 앱, 솔직한 맛집 후기, 친구끼리 맛집 공유, 커플 맛집 기록, 가족 맛집 리스트, 맛집 추천, 맛집 리뷰 앱, 지인 추천 맛집, 맛집 지도 앱" />
     <meta name="robots" content={noindex ? 'noindex, nofollow' : 'index, follow, max-snippet:-1, max-image-preview:large, max-video-preview:-1'} />
-    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
-    <link rel="icon" type="image/png" sizes="192x192" href="/icons/icon-192.png" />
-    <link rel="apple-touch-icon" href="/icons/icon-192.png" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg?v=2" />
+    <link rel="icon" type="image/png" sizes="192x192" href="/icons/icon-192.png?v=2" />
+    <link rel="apple-touch-icon" href="/icons/icon-192.png?v=2" />
     <link rel="manifest" href="/manifest.json" />
-    <meta name="theme-color" content="#111111" />
+    <meta name="theme-color" content="#17453a" />
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
@@ -120,7 +120,7 @@ const resolvedOgImage = ogImage
     {import.meta.env.PUBLIC_NAVER_VERIFICATION && (
       <meta name="naver-site-verification" content={import.meta.env.PUBLIC_NAVER_VERIFICATION} />
     )}
-    {import.meta.env.PUBLIC_GA_ID && (
+    {import.meta.env.PROD && import.meta.env.PUBLIC_GA_ID && (
       <>
         <script async src={`https://www.googletagmanager.com/gtag/js?id=${import.meta.env.PUBLIC_GA_ID}`}></script>
         <script is:inline define:vars={{ gaId: import.meta.env.PUBLIC_GA_ID }}>
@@ -173,7 +173,7 @@ const resolvedOgImage = ogImage
   <body>
     <header>
       <nav aria-label="메인 내비게이션">
-        <a href="/" class="nav-brand">무모한 시식가</a>
+        <a href="/" class="nav-brand"><img src="/favicon.svg" alt="" width="28" height="28" />무모한 시식가</a>
         <button type="button" class="hamburger" id="hamburger-btn" aria-label="메뉴 열기">
           <span></span><span></span><span></span>
         </button>
@@ -283,6 +283,10 @@ const resolvedOgImage = ogImage
     --border-light: #f0f0f0;
     --border-mid: #d0d0d0;
     --shadow: rgba(0,0,0,0.08);
+    /* 주요 버튼·선택 표시 색과 그 위 글자색 (로고와 같은 초록) */
+    --brand: #17453a;
+    --on-brand: #fff;
+    --brand-tint: #eaf3ee;
     --accent: #333;
     --accent-light: #f0f0f0;
     --accent-bg: rgba(0, 0, 0, 0.04);
@@ -303,6 +307,9 @@ const resolvedOgImage = ogImage
     --border-light: #252528;
     --border-mid: #3f3f46;
     --shadow: rgba(0,0,0,0.3);
+    --brand: #a8d5bf;
+    --on-brand: #0b2a22;
+    --brand-tint: #1d2f29;
     --accent: #d1d5db;
     --accent-light: #2a2a2e;
     --accent-bg: rgba(255, 255, 255, 0.06);
@@ -344,6 +351,9 @@ const resolvedOgImage = ogImage
   }
 
   .nav-brand {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
     font-size: 1.1rem;
     font-weight: 700;
     color: var(--text-heading);
@@ -380,24 +390,15 @@ const resolvedOgImage = ogImage
   }
 
   .nav-login {
-    color: #fff;
-    background: #111;
+    color: var(--on-brand);
+    background: var(--brand);
     margin-left: 0.5rem;
   }
 
   .nav-login:hover {
-    background: #333;
-    color: #fff;
-  }
-
-  [data-theme="dark"] .nav-login {
-    color: #111;
-    background: #f4f4f5;
-  }
-
-  [data-theme="dark"] .nav-login:hover {
-    background: #d4d4d8;
-    color: #111;
+    background: var(--brand);
+    color: var(--on-brand);
+    opacity: 0.88;
   }
 
   .nav-admin {
@@ -884,8 +885,8 @@ const resolvedOgImage = ogImage
   }
 
   .pwa-banner-install {
-    background: var(--text-heading);
-    color: var(--bg);
+    background: var(--brand);
+    color: var(--on-brand);
     border: none;
     border-radius: 8px;
     font-size: 0.82rem;

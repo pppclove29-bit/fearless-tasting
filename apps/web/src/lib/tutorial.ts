@@ -240,7 +240,7 @@ const COACH_STYLE = `
   transition: all 0.2s;
 }
 #coach-overlay .coach-dot.active {
-  background: #111;
+  background: var(--brand);
   width: 18px;
   border-radius: 3px;
 }
@@ -261,8 +261,8 @@ const COACH_STYLE = `
 }
 #coach-overlay .coach-skip:hover { color: #555; }
 #coach-overlay .coach-next {
-  background: #111;
-  color: #fff;
+  background: var(--brand);
+  color: var(--on-brand);
   border: none;
   border-radius: 8px;
   padding: 0.5rem 1rem;

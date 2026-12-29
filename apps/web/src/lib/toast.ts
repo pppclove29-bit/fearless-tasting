@@ -72,9 +72,9 @@ function showConfirmModal(options: ConfirmOptions): Promise<boolean> {
 
     const confirmBtn = document.createElement('button');
     confirmBtn.textContent = confirmText;
-    const btnBg = danger ? '#dc2626' : '#111';
+    const btnBg = danger ? '#dc2626' : 'var(--brand)';
     confirmBtn.style.cssText =
-      `padding:0.55rem 1.1rem;background:${btnBg};color:#fff;border:none;border-radius:8px;font-size:0.85rem;font-weight:600;cursor:pointer;font-family:inherit;`;
+      `padding:0.55rem 1.1rem;background:${btnBg};color:${danger ? '#fff' : 'var(--on-brand)'};border:none;border-radius:8px;font-size:0.85rem;font-weight:600;cursor:pointer;font-family:inherit;`;
 
     function close(result: boolean) {
       overlay.style.opacity = '0';
@@ -141,7 +141,7 @@ export function showPermissionExplainer(options: PermissionExplainerOptions): Pr
       <h3 style="font-size:1.05rem;font-weight:700;color:#111;margin:0 0 0.5rem;">${title}</h3>
       <p style="font-size:0.85rem;color:#555;line-height:1.6;margin:0 0 1.5rem;word-break:keep-all;">${description}</p>
       <div style="display:flex;flex-direction:column;gap:0.5rem;">
-        <button class="perm-allow" style="padding:0.7rem 1.1rem;background:#111;color:#fff;border:none;border-radius:10px;font-size:0.9rem;font-weight:600;cursor:pointer;font-family:inherit;">${allowText}</button>
+        <button class="perm-allow" style="padding:0.7rem 1.1rem;background:var(--brand);color:var(--on-brand);border:none;border-radius:10px;font-size:0.9rem;font-weight:600;cursor:pointer;font-family:inherit;">${allowText}</button>
         <button class="perm-cancel" style="padding:0.7rem 1.1rem;background:#fff;color:#888;border:none;border-radius:10px;font-size:0.85rem;font-weight:500;cursor:pointer;font-family:inherit;">${cancelText}</button>
       </div>
     `;
@@ -204,7 +204,7 @@ export function showPermissionDeniedGuide(type: 'notification' | 'location'): vo
 
   const stepHtml = steps[platform].map((s, i) =>
     `<li style="display:flex;gap:0.5rem;font-size:0.85rem;color:#333;line-height:1.55;margin-bottom:0.4rem;">
-      <span style="flex-shrink:0;width:20px;height:20px;background:#111;color:#fff;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:0.7rem;font-weight:700;">${i + 1}</span>
+      <span style="flex-shrink:0;width:20px;height:20px;background:var(--brand);color:var(--on-brand);border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:0.7rem;font-weight:700;">${i + 1}</span>
       <span style="flex:1;word-break:keep-all;">${s}</span>
     </li>`
   ).join('');
@@ -229,7 +229,7 @@ export function showPermissionDeniedGuide(type: 'notification' | 'location'): vo
       ${platformLabels[platform]}
     </div>
     <ol style="list-style:none;padding:0;margin:0 0 1.25rem;">${stepHtml}</ol>
-    <button class="perm-ok" style="width:100%;padding:0.7rem;background:#111;color:#fff;border:none;border-radius:10px;font-size:0.9rem;font-weight:600;cursor:pointer;font-family:inherit;">확인</button>
+    <button class="perm-ok" style="width:100%;padding:0.7rem;background:var(--brand);color:var(--on-brand);border:none;border-radius:10px;font-size:0.9rem;font-weight:600;cursor:pointer;font-family:inherit;">확인</button>
   `;
 
   function close() {

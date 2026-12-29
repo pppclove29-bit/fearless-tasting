@@ -50,7 +50,7 @@ export async function sendAsk(data: VisitScores, visitId: string): Promise<boole
     const link = { webUrl: url, mobileWebUrl: url };
     kakao.Share.sendDefault({
       objectType: 'feed',
-      content: { title: askTitle(data), description: ASK_TEXT, imageUrl: `${shareOrigin()}/og-image.png`, link },
+      content: { title: askTitle(data), description: ASK_TEXT, imageUrl: `${shareOrigin()}/og-image.png?v=2`, link },
       buttons: [{ title: '점수 남기기', link }],
     });
   } catch {

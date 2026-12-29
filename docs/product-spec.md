@@ -316,7 +316,7 @@ fearless-tasting-images/
 
 ### OG 메타
 
-- 전역 OG 이미지: `/og-image.png` (1200x630, 다크 배경 + 앱 미리보기)
+- 전역 OG 이미지: `/og-image.png` (1200x630, 초록 배경 + 로고 + 두 사람 점수 예시, `apps/web/brand/make-assets.mjs` 로 생성)
 - 페이지별 title 50-60자, description 110-160자 최적화
 - `/use/*` 페이지별 ogImageAlt 키워드 설정
 
@@ -334,7 +334,7 @@ fearless-tasting-images/
 |------|---|
 | display | standalone |
 | orientation | portrait |
-| theme_color | #111111 |
+| theme_color | #17453a |
 | background_color | #f7f8fa |
 | scope | / |
 | icons | 192x192, 512x512 (maskable 포함) |

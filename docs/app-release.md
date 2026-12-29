@@ -326,7 +326,7 @@ APP_VERSION_CODE=2 APP_VERSION_NAME=1.0.1 pnpm android:release
 ### 스토어 등록정보
 
 자산은 전부 `docs/store-assets/` 에 있고, 스크립트로 재생성한다.
-의존성 없이 표준 라이브러리만 쓴다 (이 머신에 PIL·ImageMagick 이 없다).
+아이콘과 그래픽 이미지는 로고 원본 하나(`apps/web/brand/make-assets.mjs`)에서 파비콘·시작 화면과 함께 만든다.
 
 - [ ] 앱 이름 / 짧은 설명(80자) / 자세한 설명(4000자) — 초안: [store-listing.md](store-listing.md)
 - [x] **512×512 앱 아이콘** — `docs/store-assets/icon-512.png`
@@ -335,30 +335,16 @@ APP_VERSION_CODE=2 APP_VERSION_NAME=1.0.1 pnpm android:release
 
 | 파일 | 규격 | 생성 |
 | --- | --- | --- |
-| `icon-512.png` | 512×512, 32비트, 투명 0 | `python3 docs/store-assets/make-icon.py` |
-| `feature-graphic-1024x500.png` | 1024×500, 32비트, 투명 0 | `python3 docs/store-assets/make-banner.py` |
+| `icon-512.png` | 512×512, 32비트, 투명 0 | `node brand/make-assets.mjs` (apps/web) |
+| `feature-graphic-1024x500.png` | 1024×500, 32비트, 투명 0 | `node brand/make-assets.mjs` (apps/web) |
 | `screenshots/screenshot-*.png` | 1080×1920 (9:16) | `python3 docs/store-assets/make-screenshots.py <캡처...>` |
 
-세 스크립트 모두 **생성 후 자체 검증**한다 (크기·투명 픽셀). 조건을 못 맞추면
-조용히 잘못된 파일을 내놓지 않고 실패한다.
+#### 아이콘과 그래픽 이미지
 
-#### 아이콘
+"그릇에 담긴 별" 로고다 (2026-12-29 교체, 이전은 "무식가" 글자 아이콘).
+바탕 `#17453a`, 그릇 `#fdf8ec`, 별 `#ffc94d`. 색이나 모양을 바꿀 때는 `make-assets.mjs` 만 고쳐서 다시 실행한다.
 
-앱에 들어 있는 커스텀 아이콘("무식가")을 내보낸 것이다. 기본 Capacitor 아이콘이 아니다.
-
-원본 `apps/web/public/icons/icon-512.png`(PWA 아이콘)는 그대로 쓸 수 없다 —
-**모서리가 둥글고 그 바깥이 투명**하기 때문이다. Play 는 투명도를 허용하지 않고
-둥근 모서리·그림자도 직접 넣지 말라고 한다(스토어가 알아서 마스킹한다).
-스크립트가 아이콘 본체와 **같은 색(`#111111`)으로 알파를 합성**해 모서리를 메운다.
-
-> 알파 채널은 남기되 값을 전부 `255` 로 채웠다.
-> "32비트 PNG" 요구와 "투명 불가" 요구를 동시에 만족시키기 위해서다.
-
-#### 그래픽 이미지 (배너)
-
-앱 안에 배너용 소스가 없어서 512 아이콘을 같은 색 캔버스 중앙에 올렸다.
-아이콘에 워드마크가 이미 있어 텍스트 렌더링 없이 배너로 성립하고,
-배경색이 같아 이어 붙인 티가 나지 않는다.
+Play 는 투명도와 둥근 모서리를 허용하지 않으므로 512 아이콘은 모서리까지 꽉 찬 정사각형이다(스토어가 알아서 자른다).
 
 #### 스크린샷 — 계정이 생기면 교체할 것
 

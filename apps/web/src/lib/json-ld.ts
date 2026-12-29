@@ -32,7 +32,7 @@ export function guideArticle(g: GuideArticle) {
     url,
     mainEntityOfPage: url,
     inLanguage: 'ko',
-    image: `${g.siteUrl}/og-image.png`,
+    image: `${g.siteUrl}/og-image.png?v=2`,
     datePublished: g.published,
     dateModified: g.modified,
     author: { '@id': `${g.siteUrl}/#organization` },
