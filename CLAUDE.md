@@ -54,7 +54,8 @@ apps/api/src/
 │   ├── rooms.service.ts       # 방/식당/리뷰/방문 CRUD
 │   └── room-stats.service.ts  # 방 통계 (getRoomStats, analyzeMemberBehaviors 등)
 ├── users/          # 유저 조회, 닉네임 수정
-├── inquiries/      # 문의 CRUD
+├── inquiries/      # 문의 CRUD, 운영자 메일
+├── menu/           # 저메추: 메뉴 묻고 답하기, 순위, 신고와 이용 제한 (docs/product-spec.md 15장)
 ├── common/         # 공통 유틸 (LoggerMiddleware, measure 성능 측정)
 └── prisma/         # PrismaService (Reader/Writer 분리, 쿼리 로깅)
 ```
@@ -77,6 +78,7 @@ packages/types/src/
 ├── notice.ts       # Notice
 ├── poll.ts         # PollOption, Poll
 ├── notification.ts # AppNotification (DOM Notification과 이름 충돌 방지)
+├── menu.ts         # 저메추 (Meal, MyMenu, MenuReportItem 등)
 └── timeline.ts     # TimelineItem
 ```
 
@@ -98,6 +100,10 @@ packages/types/src/
 | RoomPollOption       | 투표 선택지 (식당 연결 옵션)     | RoomPoll, RoomRestaurant?, RoomPollVote  |
 | RoomPollVote         | 투표 참여 기록 (유저별 1표)      | RoomPollOption, User                     |
 | Inquiry              | 고객 문의                        | -                                        |
+| MenuUser             | 저메추 참여자 (브라우저 키 해시, 이용 제한) | User?, MenuQuestion, MenuAnswer, MenuReport |
+| MenuQuestion         | 메뉴 추천 질문 (끼니만)          | MenuUser, MenuAnswer                     |
+| MenuAnswer           | 메뉴 추천 답                     | MenuQuestion, MenuUser, MenuReport?      |
+| MenuReport           | 답 신고                          | MenuAnswer, MenuUser                     |
 
 ## 방(Room) 권한 체계
 
@@ -178,18 +184,21 @@ packages/types/src/
 | `/rooms/public/:id` | 공개 방 상세 — 비로그인, 요약 카드·식당 목록·"무료로 시작하기" CTA, 동적 OG |
 | `/join?code=xxx`  | 초대 링크 자동 입장 (미로그인 시 `/login` 경유 후 리다이렉트) |
 | `/login`          | OAuth 프로바이더 선택 (카카오·네이버)                |
+| `/menu`           | 저메추 — 모르는 사람에게 메뉴를 묻고 골라준다. 비로그인 가능 |
+| `/menu/:slug`     | 끼니별 메뉴 추천 검색 페이지 (SSR, 앱에는 담지 않음) |
 | `/discover`       | 맛집 추천 — 고평점/재방문 맛집 공개 랭킹             |
 | `/rankings`       | 유저 랭킹 — 리뷰 수/평균 평점/방문 수 기준          |
 | `/about`          | 서비스 소개 — 기능, 업적, 사용 흐름                 |
 | `/cs`             | 문의 등록                                           |
 | `/profile`        | 프로필 — 닉네임 수정, 화면 설정 (테마), 계정 관리 |
-| `/admin`          | 관리자 — 문의 관리                                  |
+| `/admin`          | 관리자 — 문의, 저메추 신고 등                       |
 | `/privacy`        | 개인정보처리방침                                    |
 
 ## 프론트엔드 컴포넌트
 
 ```
 apps/web/src/components/
+├── MenuCard.astro # 홈의 저메추 상자
 └── AdSlot.astro   # 재사용 가능한 광고 슬롯 (환경변수 기반 활성화)
 ```
 

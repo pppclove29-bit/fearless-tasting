@@ -1,0 +1,119 @@
+---
+/** 끼니별 메뉴 추천 검색 페이지 (/menu/dinner 등). 순위가 바뀌므로 요청할 때 만든다 */
+import type { MenuRankingItem } from '@repo/types';
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import '@/styles/room-view.css';
+import '@/styles/menu-view.css';
+import '@/styles/menu-guide.css';
+import { foodIcon } from '@/lib/food-icons';
+import { jsonLd } from '@/lib/json-ld';
+import { MEALS } from '@/lib/meals';
+export const prerender = false;
+
+const info = MEALS.find((m) => m.slug === Astro.params.slug);
+if (!info) return new Response('없는 페이지예요.', { status: 404, headers: { 'Content-Type': 'text/plain; charset=utf-8' } });
+
+const siteUrl = (Astro.site ?? Astro.url.origin).toString().replace(/\/$/, '');
+const API_BASE = import.meta.env.PUBLIC_API_URL || 'http://localhost:4000';
+let ranking: MenuRankingItem[] = [];
+try {
+  const res = await fetch(`${API_BASE}/menu/ranking?meal=${info.meal}`, { signal: AbortSignal.timeout(3000) });
+  if (res.ok) ranking = await res.json() as MenuRankingItem[];
+} catch {
+  /* 순위 없이 상황별 메뉴만 보여준다 */
+}
+Astro.response.headers.set('Cache-Control', 'public, max-age=300');
+
+const { name, nick, slug, question, first, situations, faq } = info;
+const url = `${siteUrl}/menu/${slug}`;
+const isRanked = ranking.length >= 3;
+const top = isRanked ? ranking.slice(0, 3).map((r) => r.menu) : first;
+const answer = isRanked
+  ? `사람들은 ${top.join(', ')} 순으로 많이 골랐어요.`
+  : `고르기 어려우면 ${top.join(', ')}부터 떠올려 보세요.`;
+const others = MEALS.filter((m) => m.slug !== slug);
+---
+
+<BaseLayout
+  title={`${name} 메뉴 추천(${nick}) – ${question} | 무모한 시식가`}
+  description={`${question} ${answer} ${situations.slice(0, 3).map((s) => s.when).join(', ')} 어울리는 ${name} 메뉴도 모았어요. 못 고르겠으면 모르는 사람에게 물어보세요.`}
+  ogImageAlt={`무모한 시식가 ${name} 메뉴 추천(${nick})`}
+>
+  <Fragment slot="head">
+    <script type="application/ld+json" set:html={jsonLd({
+      '@context': 'https://schema.org',
+      '@type': 'WebPage',
+      '@id': url,
+      url,
+      name: `${name} 메뉴 추천(${nick})`,
+      description: answer,
+      inLanguage: 'ko',
+      isPartOf: { '@id': `${siteUrl}/#website` },
+      publisher: { '@id': `${siteUrl}/#organization` },
+      mainEntity: {
+        '@type': 'ItemList',
+        name: isRanked ? `사람들이 많이 고른 ${name} 메뉴` : `상황별 ${name} 메뉴`,
+        ...(isRanked && { itemListOrder: 'https://schema.org/ItemListOrderDescending' }),
+        itemListElement: (isRanked ? ranking.map((r) => r.menu) : situations.map((s) => `${s.when}: ${s.menus.join(', ')}`))
+          .map((item, i) => ({ '@type': 'ListItem', position: i + 1, name: item })),
+      },
+    })} />
+    <script type="application/ld+json" set:html={jsonLd({
+      '@context': 'https://schema.org',
+      '@type': 'FAQPage',
+      mainEntity: faq.map((f) => ({ '@type': 'Question', name: f.q, acceptedAnswer: { '@type': 'Answer', text: f.a } })),
+    })} />
+    <script type="application/ld+json" set:html={jsonLd({
+      '@context': 'https://schema.org',
+      '@type': 'BreadcrumbList',
+      itemListElement: [
+        { '@type': 'ListItem', position: 1, name: '홈', item: siteUrl },
+        { '@type': 'ListItem', position: 2, name: '메뉴 추천', item: `${siteUrl}/menu` },
+        { '@type': 'ListItem', position: 3, name: `${name} 메뉴 추천`, item: url },
+      ],
+    })} />
+  </Fragment>
+
+  <article class="rv mg">
+    <h1>{name} 메뉴 추천({nick})</h1>
+    <p class="mg-answer">{question} {answer}</p>
+    <a class="mn-now" href="/menu" rel="nofollow" data-menu-start={info.meal}>
+      <span><b>누군가에게 물어보기</b><small>모르는 사람이 {name} 메뉴를 골라줘요</small></span>
+      <Fragment set:html={foodIcon(info.art)} />
+    </a>
+
+    {ranking.length > 0 && (
+      <section>
+        <h2>사람들이 많이 고른 {name} 메뉴</h2>
+        <ol class="mg-rank">
+          {ranking.map((r, i) => (
+            <li><b>{i + 1}</b><span class="rv-tile" set:html={foodIcon(r.menu)} /><span class="rv-text"><b>{r.menu}</b><span>{r.count}명이 골랐어요</span></span></li>
+          ))}
+        </ol>
+        <p class="mg-note">무모한 시식가에서 서로 모르는 사람끼리 골라준 {name} 메뉴를 모은 거예요. 한 사람은 한 번만 셌어요.</p>
+      </section>
+    )}
+
+    <section>
+      <h2>이럴 땐 이런 {name} 메뉴</h2>
+      {situations.map((s) => (
+        <div class="mg-case"><h3>{s.when}</h3><p>{s.menus.join(', ')}</p><small>{s.why}</small></div>
+      ))}
+    </section>
+
+    <section>
+      <h2>자주 묻는 것</h2>
+      {faq.map((f) => <div class="mg-case"><h3>{f.q}</h3><small>{f.a}</small></div>)}
+    </section>
+
+    <section>
+      <h2>다른 끼니도 골라볼까요?</h2>
+      <div class="mg-more">{others.map((m) => <a href={`/menu/${m.slug}`}>{m.name} 메뉴 추천</a>)}</div>
+    </section>
+  </article>
+</BaseLayout>
+
+<script>
+  import { bindMenuStart } from '@/lib/menu-api';
+  document.addEventListener('astro:page-load', () => bindMenuStart());
+</script>

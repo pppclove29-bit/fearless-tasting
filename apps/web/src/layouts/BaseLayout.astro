@@ -183,6 +183,7 @@ const resolvedOgImage = ogImage
         </button>
         <div class="nav-links" id="nav-links">
           <a href="/rooms" class="nav-link nav-auth-only" id="my-rooms-link" hidden>내 방</a>
+          <a href="/menu" class="nav-link">메뉴 추천</a>
           <a href="/about" class="nav-link">소개</a>
           {SHOW_RANKINGS && <a href="/rankings" class="nav-link">랭킹</a>}
           <a href="/guide" class="nav-link">가이드</a>
@@ -233,6 +234,9 @@ const resolvedOgImage = ogImage
         <div class="footer-col">
           <h4 class="footer-col-title">메뉴</h4>
           <div class="footer-col-links">
+            <a href="/menu">메뉴 추천</a>
+            <a href="/menu/dinner">저녁 메뉴 추천</a>
+            <a href="/menu/lunch">점심 메뉴 추천</a>
             <a href="/about">소개</a>
             {SHOW_RANKINGS && <a href="/rankings">랭킹</a>}
             {SHOW_PUBLIC_ROOMS && <a href="/discover">맛집</a>}

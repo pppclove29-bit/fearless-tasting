@@ -17,6 +17,7 @@ import { BoardsModule } from './boards/boards.module';
 import { PlacesModule } from './places/places.module';
 import { OgModule } from './og/og.module';
 import { CategoriesModule } from './categories/categories.module';
+import { MenuModule } from './menu/menu.module';
 
 @Module({
   imports: [
@@ -37,6 +38,7 @@ import { CategoriesModule } from './categories/categories.module';
     PlacesModule,
     OgModule,
     CategoriesModule,
+    MenuModule,
   ],
   providers: [
     {

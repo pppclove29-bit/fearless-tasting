@@ -27,6 +27,8 @@ const EXCLUDED_PAGES = [
   'community',
   'guide',
   'use',
+  // 끼니별 검색 페이지. 물어보는 화면(menu.astro)은 앱에도 담는다
+  'menu',
   // 공유 투표는 링크를 받은 비회원이 브라우저에서 여는 페이지 → 앱 번들에 넣지 않는다
   'vote',
   'sitemap.xml.ts',

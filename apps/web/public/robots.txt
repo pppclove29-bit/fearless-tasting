@@ -16,9 +16,6 @@ Allow: /rooms/public
 Allow: /
 
 # ── AI 학습용 크롤러 차단 (모델 학습 데이터 수집 방지) ──
-User-agent: Google-Extended
-Disallow: /
-
 User-agent: GPTBot
 Disallow: /
 
@@ -35,8 +32,12 @@ User-agent: Meta-ExternalAgent
 Disallow: /
 
 # ── AI 검색/인용 크롤러는 허용 (AI 답변 출처로 인용 → 유입) ──
+# Google-Extended: Gemini 답변의 출처로 쓰이는지를 정한다 (Gemini 학습에도 함께 쓰인다)
 # OAI-SearchBot(ChatGPT 검색), OpenAI ChatGPT-User(온디맨드),
 # PerplexityBot, Perplexity-User, Claude-User(온디맨드 인용)
+User-agent: Google-Extended
+Allow: /
+
 User-agent: OAI-SearchBot
 Allow: /
 
@@ -65,6 +66,7 @@ Allow: /rankings
 Allow: /about
 Allow: /guide
 Allow: /use
+Allow: /menu
 Allow: /community
 Allow: /
 

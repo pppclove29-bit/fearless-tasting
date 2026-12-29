@@ -1,0 +1,311 @@
+---
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import '@/styles/room-view.css';
+import '@/styles/menu-view.css';
+import { jsonLd } from '@/lib/json-ld';
+import { MEALS } from '@/lib/meals';
+import { askButtonsHtml } from '@/lib/menu-view';
+
+const siteUrl = (Astro.site ?? Astro.url.origin).toString().replace(/\/$/, '');
+---
+
+<BaseLayout
+  title="메뉴 추천 — 오늘 뭐 먹지? 모르는 사람에게 물어보기 | 무모한 시식가"
+  description="뭐 먹을지 못 고르겠을 때 누르기만 하면 모르는 사람이 메뉴를 골라줘요. 아메추, 점메추, 저메추, 간메추, 야메추를 로그인 없이 물어보세요."
+  ogImageAlt="무모한 시식가 메뉴 추천 — 모르는 사람이 골라주는 오늘의 메뉴"
+  appBar
+>
+  <Fragment slot="head">
+    <script type="application/ld+json" set:html={jsonLd({
+      '@context': 'https://schema.org',
+      '@type': 'WebApplication',
+      name: '저메추 — 모르는 사람이 골라주는 메뉴 추천',
+      url: `${siteUrl}/menu`,
+      applicationCategory: 'LifestyleApplication',
+      operatingSystem: 'Web',
+      inLanguage: 'ko',
+      offers: { '@type': 'Offer', price: '0', priceCurrency: 'KRW' },
+      publisher: { '@id': `${siteUrl}/#organization` },
+    })} />
+    <script type="application/ld+json" set:html={jsonLd({
+      '@context': 'https://schema.org',
+      '@type': 'BreadcrumbList',
+      itemListElement: [
+        { '@type': 'ListItem', position: 1, name: '홈', item: siteUrl },
+        { '@type': 'ListItem', position: 2, name: '메뉴 추천', item: `${siteUrl}/menu` },
+      ],
+    })} />
+  </Fragment>
+
+  <div id="menu-page" class="rv mn">
+    <div class="rv-nav"><a id="mn-back" href="/" aria-label="닫기"></a></div>
+    <div id="mn-home">
+      <section class="mn-ask">
+        <h1>뭐 먹을지<br />누군가에게 물어봐요</h1>
+        <p>서로 누군지 몰라요. 최대 세 명이 골라줘요.</p>
+        <div id="mn-buttons" set:html={askButtonsHtml('dinner')} />
+        <div id="mn-mine" aria-live="polite"></div>
+      </section>
+      <section class="mn-links" aria-labelledby="mn-links-title">
+        <h2 id="mn-links-title">사람들이 많이 고른 메뉴</h2>
+        {MEALS.map((m) => <a href={`/menu/${m.slug}`}>{m.name} 메뉴 추천({m.nick})</a>)}
+      </section>
+    </div>
+    <div id="mn-step" hidden></div>
+  </div>
+</BaseLayout>
+
+<script>
+  import type { Meal, MenuQuestionToAnswer, MenuReportReason, MyMenuQuestion } from '@repo/types';
+  import { trackEvent } from '@/lib/analytics';
+  import { registerPushToken } from '@/lib/firebase';
+  import { apiFetch, fetchCurrentUser, showPermissionDeniedGuide, showToast } from '@/lib/api';
+  import { isNativeApp } from '@/lib/native';
+  import { mealNow } from '@/lib/meals';
+  import {
+    answerQuestion, askMenu, fetchMyMenu, nextQuestion, openQuestion, pickAnswer, reportAnswer, takeMenuStart,
+  } from '@/lib/menu-api';
+  import {
+    COMMENT_MAX, MENU_MAX, REPORT_REASONS, answerFormHtml, answersHtml, arrivedHtml, askButtonsHtml, eatHtml, gaveHtml,
+    myMenuHtml, nobodyHtml, reportedHtml, sentHtml,
+  } from '@/lib/menu-view';
+  import { RV_ICON, openSheet } from '@/lib/room-view';
+
+  const CLOSE_ICON = RV_ICON.back.replace(/<path[^>]*>/, '<path d="M6 6l12 12M18 6L6 18"/>');
+
+  function formValues(form: HTMLFormElement) {
+    const data = new FormData(form);
+    return { menu: String(data.get('menu')), comment: String(data.get('comment')) };
+  }
+
+  async function initMenuPage() {
+    const page = document.getElementById('menu-page');
+    if (!page) return;
+    const byId = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
+    const [back, home, step, buttons, mine] = [byId<HTMLAnchorElement>('mn-back'), byId('mn-home'), byId('mn-step'), byId('mn-buttons'), byId('mn-mine')];
+    back.innerHTML = CLOSE_ICON;
+    buttons.innerHTML = askButtonsHtml(mealNow());
+
+    let busy = false;
+    /** 뒤로 갈 때마다 늘어난다. 떠난 화면의 늦은 응답이 화면을 다시 열지 않게 비교한다 */
+    let visits = 0;
+    let runVisit = 0;
+    let questions: MyMenuQuestion[] = [];
+    let answering: MenuQuestionToAnswer | null = null;
+    let skipped: string[] = [];
+    let opened: { id: string; answers: { id: string; menu: string }[] } | null = null;
+
+    // ─── 화면 바꾸기. 첫 화면에서 한 단계만 들어가고, 뒤로 가기는 늘 첫 화면으로 온다 ───
+
+    const routerIndex = (history.state as { index?: number } | null)?.index ?? 0;
+    const isStep = () => !step.hidden;
+
+    function showStep(html: string) {
+      if (busy && runVisit !== visits) {
+        refresh();
+        return;
+      }
+      if (!isStep()) {
+        const current = history.state as object | null;
+        // Astro 라우터는 state가 null인 기록으로 돌아오면 손대지 않는다 (room.astro의 openView와 같은 방법)
+        history.replaceState(null, '');
+        history.pushState({ ...current, mnStep: true }, '', location.href);
+      }
+      home.hidden = true;
+      step.hidden = false;
+      step.innerHTML = html;
+      window.scrollTo(0, 0);
+      step.querySelector<HTMLElement>('h1')?.focus({ preventScroll: true });
+    }
+
+    function showHome() {
+      step.hidden = true;
+      step.innerHTML = '';
+      home.hidden = false;
+      window.scrollTo(0, 0);
+      refresh();
+    }
+
+    const onPopState = () => {
+      if (history.state !== null || !isStep() || location.pathname !== '/menu') return;
+      history.replaceState({ index: routerIndex, scrollX: 0, scrollY: 0 }, '');
+      visits += 1;
+      showHome();
+    };
+    // 답을 기다리다 다른 앱에서 돌아왔을 때 새로 온 답을 보여준다
+    const onVisible = () => { if (document.visibilityState === 'visible' && !isStep()) refresh(); };
+    window.addEventListener('popstate', onPopState);
+    document.addEventListener('visibilitychange', onVisible);
+    document.addEventListener('astro:before-swap', () => {
+      window.removeEventListener('popstate', onPopState);
+      document.removeEventListener('visibilitychange', onVisible);
+    }, { once: true });
+    back.addEventListener('click', (e) => {
+      if (!isStep()) return;
+      e.preventDefault();
+      history.back();
+    });
+
+    // ─── 하는 일 ───
+
+    async function refresh(): Promise<void> {
+      try {
+        const data = await fetchMyMenu();
+        questions = data.questions;
+        mine.innerHTML = myMenuHtml(data);
+        buttons.querySelectorAll('button').forEach((b) => { b.disabled = data.limit === 'all'; });
+      } catch {
+        mine.innerHTML = '<p class="mn-limit">물어본 것을 불러오지 못했어요. 새로고침해 주세요.</p>';
+      }
+    }
+
+    /** 누른 동안 다시 눌러도 한 번만 한다 */
+    async function run(action: () => Promise<void>) {
+      if (busy) return;
+      busy = true;
+      runVisit = visits;
+      page!.setAttribute('aria-busy', 'true');
+      try {
+        await action();
+      } catch (err) {
+        showToast((err as Error).message);
+      } finally {
+        busy = false;
+        page!.removeAttribute('aria-busy');
+      }
+    }
+
+    async function ask(meal: Meal) {
+      const question = await askMenu(meal);
+      trackEvent('menu_ask', { meal });
+      if (question.answerCount > 0) {
+        // 아직 답을 받는 중인 같은 질문이 있으면 새로 묻지 않고 받은 답을 보여준다
+        await open(question.id);
+        return;
+      }
+      const alreadyOn = !isNativeApp() && 'Notification' in window && Notification.permission === 'granted' && !!(await fetchCurrentUser());
+      const canNotify = !alreadyOn && (isNativeApp() || 'Notification' in window);
+      showStep(sentHtml(meal, canNotify));
+    }
+
+    async function open(id: string) {
+      const question = await openQuestion(id);
+      opened = question;
+      showStep(answersHtml(question));
+    }
+
+    async function giveNext() {
+      answering = await nextQuestion(skipped);
+      showStep(answering ? answerFormHtml(answering) : nobodyHtml(skipped.length > 0));
+      // 다 넘겼으면 다음에는 넘긴 것부터 다시 보여준다
+      if (!answering) skipped = [];
+      step.querySelector<HTMLInputElement>('.mn-menu')?.focus({ preventScroll: true });
+    }
+
+    async function notify() {
+      if (!(await fetchCurrentUser())) {
+        localStorage.setItem('login_redirect', '/menu');
+        location.href = '/login';
+        return;
+      }
+      const permission = !isNativeApp() && 'Notification' in window ? await Notification.requestPermission() : 'granted';
+      if (permission === 'denied') {
+        showPermissionDeniedGuide('notification');
+        return;
+      }
+      if (permission !== 'granted') return;
+      const token = await registerPushToken(apiFetch);
+      showToast(token ? '답이 오면 알려드릴게요.' : '이 기기에서는 알림을 켤 수 없어요.', token ? 'success' : 'error');
+    }
+
+    function report(answerId: string) {
+      const { el, close } = openSheet('무엇이 문제인가요?', `<p class="rv-sheet-text">신고하면 이 답은 바로 숨겨요.</p><div class="rv-menu">${REPORT_REASONS.map((r) => `<button type="button" data-reason="${r.reason}">${r.label}</button>`).join('')}</div>`);
+      el.addEventListener('click', (e) => {
+        const reason = (e.target as HTMLElement).closest<HTMLElement>('[data-reason]')?.dataset.reason as MenuReportReason | undefined;
+        if (!reason) return;
+        close();
+        run(async () => {
+          await reportAnswer(answerId, reason);
+          trackEvent('menu_report', { reason });
+          const rest = await openQuestion(opened!.id);
+          opened = rest;
+          if (rest.answers.length === 0) {
+            showStep(reportedHtml(rest));
+            return;
+          }
+          showStep(answersHtml(rest, true));
+        });
+      });
+    }
+
+    const pickedId = () => step.querySelector<HTMLInputElement>('[name="mn-pick"]:checked')?.value ?? opened?.answers[0]?.id;
+
+    const actions: Record<string, (el: HTMLElement) => void> = {
+      answer: () => run(giveNext),
+      skip: () => run(async () => { if (answering) skipped.push(answering.id); await giveNext(); }),
+      again: (el) => run(() => ask(el.dataset.meal as Meal)),
+      notify: () => run(notify),
+      home: () => history.back(),
+      eat: () => run(async () => {
+        const answer = opened!.answers.find((a) => a.id === pickedId())!;
+        await pickAnswer(answer.id);
+        trackEvent('menu_pick');
+        showStep(eatHtml(answer.menu));
+      }),
+    };
+
+    page.addEventListener('click', (e) => {
+      const el = (e.target as HTMLElement).closest<HTMLElement>('button');
+      if (!el) return;
+      const { ask: meal, open: id, report: answerId, act } = el.dataset;
+      if (meal) run(() => ask(meal as Meal));
+      else if (id) run(() => open(id));
+      else if (answerId) report(answerId);
+      else if (act) actions[act]?.(el);
+    });
+
+    step.addEventListener('input', () => {
+      const form = step.querySelector<HTMLFormElement>('#mn-form');
+      const submit = step.querySelector<HTMLButtonElement>('.mn-cta .rv-btn')!;
+      if (!form) {
+        submit.disabled = false;
+        return;
+      }
+      const { menu, comment } = formValues(form);
+      form.querySelector('[data-count="menu"]')!.textContent = `${menu.length}/${MENU_MAX}`;
+      form.querySelector('[data-count="comment"]')!.textContent = `안 써도 돼요 · ${comment.length}/${COMMENT_MAX}`;
+      form.querySelector('.mn-error')!.textContent = '';
+      submit.disabled = !menu.trim();
+    });
+
+    step.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const form = e.target as HTMLFormElement;
+      const { menu, comment } = formValues(form);
+      if (!menu.trim() || !answering) return;
+      const { id } = answering;
+      run(async () => {
+        try {
+          const answer = await answerQuestion(id, menu, comment.trim());
+          trackEvent('menu_answer', { has_comment: !!comment.trim() });
+          showStep(gaveHtml(answer.menu));
+        } catch (err) {
+          form.querySelector('.mn-error')!.textContent = (err as Error).message;
+        }
+      });
+    });
+
+    // ─── 처음 ───
+
+    const start = takeMenuStart();
+    await refresh();
+    if (start) {
+      await run(() => (start === 'answer' ? giveNext() : ask(start)));
+      return;
+    }
+    const arrived = questions.find((q) => q.newCount > 0);
+    if (arrived && !isStep() && !busy) showStep(arrivedHtml(arrived));
+  }
+
+  document.addEventListener('astro:page-load', initMenuPage);
+</script>
