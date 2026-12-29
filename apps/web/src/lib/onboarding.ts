@@ -122,7 +122,7 @@ export async function startOnboarding(): Promise<void> {
       .map(
         (_, i) =>
           `<span style="width:${i === currentStep ? 24 : 8}px;height:8px;border-radius:4px;background:${
-            i === currentStep ? '#111' : '#ddd'
+            i === currentStep ? 'var(--brand)' : '#ddd'
           };transition:all 0.25s;"></span>`,
       )
       .join('');
@@ -134,7 +134,7 @@ export async function startOnboarding(): Promise<void> {
       </div>
       <div style="display:flex;justify-content:center;gap:0.4rem;margin-bottom:1.25rem;">${dots}</div>
       <div style="display:flex;flex-direction:column;gap:0.5rem;">
-        <button class="ob-action" style="padding:0.8rem;background:#111;color:#fff;border:none;border-radius:12px;font-size:0.95rem;font-weight:700;cursor:pointer;font-family:inherit;">${s.actionLabel}</button>
+        <button class="ob-action" style="padding:0.8rem;background:var(--brand);color:var(--on-brand);border:none;border-radius:12px;font-size:0.95rem;font-weight:700;cursor:pointer;font-family:inherit;">${s.actionLabel}</button>
         ${
           currentStep < steps.length - 1
             ? `<button class="ob-skip" style="padding:0.6rem;background:transparent;color:#999;border:none;font-size:0.82rem;font-weight:500;cursor:pointer;font-family:inherit;">건너뛰기</button>`

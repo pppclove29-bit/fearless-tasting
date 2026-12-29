@@ -406,8 +406,8 @@ const starWidth = (stars: number) => `width:${(stars / 5) * 100}%`;
     display: inline-flex;
     align-items: center;
     padding: 0.75rem 2rem;
-    background: var(--text-heading);
-    color: var(--bg);
+    background: var(--brand);
+    color: var(--on-brand);
     font-size: 0.9rem;
     font-weight: 600;
     border-radius: 10px;
@@ -552,8 +552,8 @@ const starWidth = (stars: number) => `width:${(stars / 5) * 100}%`;
 
   .btn-create-room {
     padding: 0.5rem 1rem;
-    background: var(--text-heading);
-    color: var(--bg);
+    background: var(--brand);
+    color: var(--on-brand);
     border: none;
     border-radius: 8px;
     font-size: 0.82rem;
@@ -749,8 +749,8 @@ const starWidth = (stars: number) => `width:${(stars / 5) * 100}%`;
 
   .btn-primary {
     padding: 0.7rem 1.1rem;
-    background: var(--text-heading);
-    color: var(--bg);
+    background: var(--brand);
+    color: var(--on-brand);
     border: none;
     border-radius: 10px;
     font-size: 0.875rem;
@@ -942,6 +942,7 @@ const starWidth = (stars: number) => `width:${(stars / 5) * 100}%`;
   }
 
   .room-role.owner { background: #fef3c7; color: #92400e; }
+  [data-theme="dark"] .room-role.owner { background: #493719; color: #ffcb50; }
   .room-role.manager { background: #dbeafe; color: #1d4ed8; }
 
   .room-chevron {
@@ -965,9 +966,9 @@ const starWidth = (stars: number) => `width:${(stars / 5) * 100}%`;
     transition: background 0.15s, color 0.15s, border-color 0.15s;
   }
   .room-invite-btn:hover {
-    background: var(--text-heading);
-    color: var(--bg);
-    border-color: var(--text-heading);
+    background: var(--brand);
+    color: var(--on-brand);
+    border-color: var(--brand);
   }
   .room-invite-btn-copied {
     background: #dcfce7 !important;
