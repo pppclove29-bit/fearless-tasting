@@ -1,3 +1,4 @@
+import { hidesScores, latestScores } from './latest-scores';
 import { Injectable, NotFoundException, ConflictException, ForbiddenException, BadRequestException } from '@nestjs/common';
 import { randomBytes } from 'crypto';
 import { PrismaService } from '../prisma/prisma.service';
@@ -164,8 +165,9 @@ export class RoomsService {
         return {
           ...rest,
           images: images.map((img) => toImageUrl(img.url)),
-          avgRating: calcAvgRating(allRatings),
+          avgRating: hasMyReview ? calcAvgRating(allRatings) : null,
           hasMyReview,
+          ...latestScores(visits, hasMyReview),
           _count: { ...rest._count, reviews: allRatings.length },
         };
       }),
@@ -544,7 +546,8 @@ export class RoomsService {
       return {
         ...rest,
         images: images.map((img) => toImageUrl(img.url)),
-        avgRating: calcAvgRating(allRatings),
+        // 내 점수를 남기기 전에는 가린다. 정렬보다 먼저 가려야 순서로도 드러나지 않는다
+        avgRating: hasMyReview ? calcAvgRating(allRatings) : null,
         hasMyReview,
         _count: { ...rest._count, reviews: allRatings.length },
       };
@@ -596,7 +599,7 @@ export class RoomsService {
     if (duplicate) {
       throw new ConflictException({
         message: duplicate.isWishlist
-          ? '이미 위시리스트에 등록된 식당입니다.'
+          ? '이미 가고 싶은 곳에 담은 식당이에요.'
           : '이미 등록된 식당입니다.',
         existingId: duplicate.id,
         isWishlist: duplicate.isWishlist,
@@ -723,8 +726,8 @@ export class RoomsService {
     return { isWishlist: updated.isWishlist };
   }
 
-  /** 방 내 식당 상세 (방문 기록 + 리뷰 포함) */
-  async findRestaurantDetail(roomId: string, restaurantId: string) {
+  /** 방 내 식당 상세 (방문 기록 + 리뷰 포함). 내 점수를 남기기 전에는 리뷰 내용을 빼고 개수만 알려준다 */
+  async findRestaurantDetail(roomId: string, restaurantId: string, userId: string) {
     const restaurant = await measure('restaurant.detail.query', () =>
       // writer에서 읽어 수정 직후 재조회 시 replication lag 방지
       this.prisma.write.roomRestaurant.findUnique({
@@ -755,13 +758,15 @@ export class RoomsService {
     }
 
     const { images, ...rest } = restaurant;
+    const scoresHidden = hidesScores(rest.visits.flatMap((v) => v.reviews), userId);
     return {
       ...rest,
       images: images.map((img) => toImageUrl(img.url)),
+      scoresHidden,
       visits: rest.visits.map((v) => ({
         ...v,
         participants: v.participants.map((p) => ({ ...p, user: withProfileImage(p.user) })),
-        reviews: v.reviews.map((r) => ({ ...r, user: withProfileImage(r.user) })),
+        reviews: scoresHidden ? [] : v.reviews.map((r) => ({ ...r, user: withProfileImage(r.user) })),
       })),
     };
   }
@@ -944,7 +949,7 @@ export class RoomsService {
     // 알림: 리뷰 작성
     const reviewer = await this.prisma.read.user.findUnique({ where: { id: userId }, select: { nickname: true } });
     if (reviewer) {
-      this.createNotificationForRoom(visit.restaurant.roomId, userId, 'review_added', `${reviewer.nickname}님이 "${visit.restaurant.name}"에 리뷰를 남겼습니다. (${rating}점)`, { restaurantId: visit.restaurantId }).catch(() => {});
+      this.createNotificationForRoom(visit.restaurant.roomId, userId, 'review_added', `${reviewer.nickname}님이 "${visit.restaurant.name}"에 점수를 남겼어요. 내 점수와 비교해 보세요.`, { restaurantId: visit.restaurantId }).catch(() => {});
     }
 
     return review;
@@ -997,7 +1002,7 @@ export class RoomsService {
           });
           if (duplicate) {
             throw new ConflictException({
-              message: duplicate.isWishlist ? '이미 위시리스트에 등록된 식당입니다.' : '이미 등록된 식당입니다.',
+              message: duplicate.isWishlist ? '이미 가고 싶은 곳에 담은 식당이에요.' : '이미 등록된 식당입니다.',
               existingId: duplicate.id,
               isWishlist: duplicate.isWishlist,
             });
@@ -1061,10 +1066,11 @@ export class RoomsService {
     // 알림: 기존 3단계 호출과 같은 알림을 커밋 후에 보낸다
     const user = await this.prisma.read.user.findUnique({ where: { id: userId }, select: { nickname: true } });
     if (user) {
+      // 점수는 알림에 쓰지 않는다 (내 점수를 남기기 전에는 가린다)
       // 기록 1건 = 알림 1개 (식당·방문·리뷰를 따로 보내면 멤버마다 푸시가 3개씩 간다)
       const message = newRestaurant
-        ? `${user.nickname}님이 새 식당 "${result.restaurantName}"을 기록했어요. (★${r.rating})`
-        : `${user.nickname}님이 "${result.restaurantName}"에 리뷰를 남겼어요. (★${r.rating})`;
+        ? `${user.nickname}님이 새 식당 "${result.restaurantName}"을 기록했어요. 내 점수도 남겨보세요.`
+        : `${user.nickname}님이 "${result.restaurantName}"에 점수를 남겼어요. 내 점수와 비교해 보세요.`;
       this.createNotificationForRoom(roomId, userId, 'review_added', message, { restaurantId: result.restaurantId }).catch(() => {});
     }
 
@@ -1436,8 +1442,8 @@ export class RoomsService {
   // ──────────────── 타임라인 ────────────────
 
   /** 방 활동 타임라인 */
-  async getTimeline(roomId: string) {
-    const [restaurants, visits, reviews, members] = await Promise.all([
+  async getTimeline(roomId: string, userId: string) {
+    const [restaurants, visits, reviews, members, myReviews] = await Promise.all([
       this.prisma.read.roomRestaurant.findMany({
         where: { roomId },
         select: { id: true, name: true, createdAt: true, addedBy: { select: { id: true, nickname: true } } },
@@ -1462,12 +1468,30 @@ export class RoomsService {
         orderBy: { joinedAt: 'desc' },
         take: 20,
       }),
+      this.prisma.read.roomReview.findMany({
+        where: { userId, visit: { restaurant: { roomId } } },
+        select: { visit: { select: { restaurantId: true } } },
+      }),
     ]);
+    const scoredByMe = new Set(myReviews.map((r) => r.visit.restaurantId));
 
     const timeline = [
       ...restaurants.map((r) => ({ type: 'restaurant_added' as const, date: r.createdAt, data: { restaurantId: r.id, restaurantName: r.name, user: r.addedBy } })),
       ...visits.map((v) => ({ type: 'visit_added' as const, date: v.createdAt, data: { restaurantId: v.restaurant.id, restaurantName: v.restaurant.name, visitedAt: v.visitedAt, user: v.createdBy } })),
-      ...reviews.map((r) => ({ type: 'review_added' as const, date: r.createdAt, data: { restaurantId: r.visit.restaurant.id, restaurantName: r.visit.restaurant.name, rating: r.rating, content: r.content?.slice(0, 50) ?? '', user: r.user } })),
+      ...reviews.map((r) => {
+        const visible = scoredByMe.has(r.visit.restaurant.id);
+        return {
+          type: 'review_added' as const,
+          date: r.createdAt,
+          data: {
+            restaurantId: r.visit.restaurant.id,
+            restaurantName: r.visit.restaurant.name,
+            rating: visible ? r.rating : null,
+            content: visible ? (r.content?.slice(0, 50) ?? '') : '',
+            user: r.user,
+          },
+        };
+      }),
       ...members.map((m) => ({ type: 'member_joined' as const, date: m.joinedAt, data: { user: m.user } })),
     ];
 
@@ -1629,8 +1653,8 @@ export class RoomsService {
 
   // ──────────────── 리뷰 비교 ────────────────
 
-  /** 같은 식당에 대한 멤버별 리뷰 비교 */
-  async compareReviews(roomId: string, restaurantId: string) {
+  /** 같은 식당에 대한 멤버별 리뷰 비교 (내 점수를 남기기 전에는 비어 있다) */
+  async compareReviews(roomId: string, restaurantId: string, userId: string) {
     const [restaurant, reviews] = await Promise.all([
       this.prisma.read.roomRestaurant.findFirst({
         where: { id: restaurantId, roomId },
@@ -1646,6 +1670,7 @@ export class RoomsService {
       }),
     ]);
     if (!restaurant) throw new NotFoundException('식당을 찾을 수 없습니다.');
+    if (hidesScores(reviews, userId)) return { restaurant, comparisons: [] };
 
     // 유저별로 그룹핑
     const byUser = new Map<string, { user: { id: string; nickname: string }; reviews: typeof reviews }>();

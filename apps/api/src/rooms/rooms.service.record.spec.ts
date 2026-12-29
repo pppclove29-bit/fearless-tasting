@@ -110,7 +110,8 @@ describe('RoomsService.createRecord', () => {
       data: { isWishlist: false },
     });
     expect(notify).toHaveBeenCalledTimes(1);
-    expect(notify.mock.calls[0][3]).toContain('리뷰를 남겼어요');
+    expect(notify.mock.calls[0][3]).toContain('점수를 남겼어요');
+    expect(notify.mock.calls[0][3]).not.toContain('★');
   });
 
   it('다른 방의 식당 ID면 404이고 방문·리뷰를 만들지 않는다', async () => {

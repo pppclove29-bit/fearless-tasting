@@ -88,7 +88,7 @@ export class CreateRoomRestaurantDto {
 | GET | `/rooms/public/sitemap-ids` | X | 공개 방 ID 목록 (sitemap용) |
 | GET | `/rooms/public/:id` | X | 공개 방 상세 |
 | GET | `/rooms/public/:id/restaurants/:rid` | X | 공개 방 식당 상세 |
-| GET | `/rooms/:id` | O (RoomMember) | 방 상세 조회 |
+| GET | `/rooms/:id` | O (RoomMember) | 방 상세 조회 (식당마다 멤버별 최근 점수. 내 점수가 없으면 남의 점수는 null) |
 | PATCH | `/rooms/:id` | O | 방 설정 수정 (이름·탭 설정 등, 방장만) |
 | DELETE | `/rooms/:id` | O | 방 삭제 (방장만) |
 | PATCH | `/rooms/:id/invite-code` | O | 초대 코드 재생성 (방장만) |

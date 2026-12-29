@@ -97,7 +97,7 @@ describe('방문·리뷰 API의 방 범위 확인', () => {
 
   it('compareReviews: 다른 방 식당이면 404, 리뷰 조회도 방으로 한정한다', async () => {
     const { service, read } = setup();
-    await expect(service.compareReviews(ROOM_A, 'restInB')).rejects.toBeInstanceOf(
+    await expect(service.compareReviews(ROOM_A, 'restInB', 'user1')).rejects.toBeInstanceOf(
       NotFoundException,
     );
     expect(read.roomRestaurant.findFirst).toHaveBeenCalledWith(

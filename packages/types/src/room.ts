@@ -230,6 +230,10 @@ export interface RoomRestaurantInfo extends RoomRestaurant {
   addedBy: { id: string; nickname: string } | null;
   avgRating: number | null;
   hasMyReview?: boolean;
+  /** 멤버마다 가장 최근 방문에서 준 점수. 내 점수를 남기기 전에는 rating이 null (방 상세에서만 내려온다) */
+  scores?: { userId: string; rating: number | null }[];
+  /** 점수를 남길 가장 최근 방문 (방 상세에서만 내려온다) */
+  latestVisitId?: string | null;
 }
 
 export interface RoomDetailResponse extends Room {
@@ -257,6 +261,8 @@ export interface RoomRestaurantDetailResponse {
   addedById: string | null;
   createdAt: string;
   addedBy: { id: string; nickname: string } | null;
+  /** 내 점수를 남기기 전이라 남의 리뷰를 뺀 상태 (몇 개인지는 방문의 _count.reviews) */
+  scoresHidden: boolean;
   visits: RoomVisitWithDetails[];
 }
 

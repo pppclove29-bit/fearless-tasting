@@ -33,7 +33,7 @@ export interface RecommendOptions {
 
 const MODES: { mode: RecMode; label: string }[] = [
   { mode: 'random', label: '🎲 아무거나' },
-  { mode: 'wishlist', label: '💛 위시리스트' },
+  { mode: 'wishlist', label: '💛 가고 싶은 곳' },
   { mode: 'revisit', label: '🔁 또 갈 곳' },
   { mode: 'nearby', label: '📍 내 주변' },
   { mode: 'new-category', label: '🆕 안 먹어본 종류' },
@@ -90,7 +90,7 @@ type Result =
   | { kind: 'empty'; message: string };
 
 const CONNECT_FAIL =
-  '지도 검색에 연결하지 못했어요. 위 세 가지(아무거나·위시리스트·또 갈 곳)는 쓸 수 있어요.';
+  '지도 검색에 연결하지 못했어요. 위 세 가지(아무거나·가고 싶은 곳·또 갈 곳)는 쓸 수 있어요.';
 
 function formatKm(km: number): string {
   return km < 1 ? `${Math.round(km * 100) * 10}m` : `${km.toFixed(1)}km`;
@@ -104,7 +104,7 @@ async function draw(mode: RecMode, opts: RecommendOptions): Promise<Result> {
     if (!pick) {
       const message =
         mode === 'wishlist'
-          ? '위시리스트가 비어 있어요. 가고 싶은 곳을 먼저 담아보세요.'
+          ? '가고 싶은 곳이 비어 있어요. 먼저 하나 담아보세요.'
           : mode === 'revisit'
             ? '아직 평점 높은 단골이 없어요. 리뷰가 쌓이면 추천해 드릴게요.'
             : '방에 식당이 아직 없어요.';
@@ -112,7 +112,7 @@ async function draw(mode: RecMode, opts: RecommendOptions): Promise<Result> {
     }
     const reason =
       mode === 'wishlist'
-        ? '위시리스트에 담아둔 곳이에요'
+        ? '가고 싶은 곳에 담아둔 가게예요'
         : mode === 'revisit'
           ? `우리 평균 ★${(pick.avgRating ?? 0).toFixed(1)} — 또 가도 좋을 곳`
           : '우리 방 식당 중 무작위로 골랐어요';
@@ -274,7 +274,7 @@ export function openRecommendSheet(opts: RecommendOptions): void {
           openExternal(r.place.place_url);
         });
         if (opts.wishlistEnabled) {
-          const add = el('button', 'rec-btn rec-btn-primary', '💛 위시리스트에 담기');
+          const add = el('button', 'rec-btn rec-btn-primary', '💛 가고 싶은 곳에 담기');
           add.type = 'button';
           add.addEventListener('click', () => addToWishlist(r.place, add));
           actions.append(add);
@@ -298,14 +298,14 @@ export function openRecommendSheet(opts: RecommendOptions): void {
         isClosed: false,
       } as Parameters<typeof createRoomRestaurant>[1]);
       trackEvent('recommend_wishlisted', { room_id: opts.roomId, mode: currentMode });
-      showToast('위시리스트에 담았어요!', 'success');
+      showToast('가고 싶은 곳에 담았어요!', 'success');
       btn.textContent = '담았어요 ✓';
       opts.onWishlistAdded();
     } catch (err) {
       btn.disabled = false;
       if (err instanceof RestaurantDuplicateError)
         showToast('이미 우리 방에 있는 식당이에요.', 'info');
-      else showToast(err instanceof Error ? err.message : '위시리스트에 담지 못했어요.');
+      else showToast(err instanceof Error ? err.message : '담지 못했어요. 다시 시도해 주세요.');
     }
   }
 

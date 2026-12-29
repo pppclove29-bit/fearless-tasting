@@ -9,7 +9,7 @@ apps/web/src/
 ├── pages/                          # 라우팅 페이지
 │   ├── index.astro                 # 홈 (랜딩 + 로그인 시 내 방 대시보드)
 │   ├── rooms.astro                 # 내 방 목록, 방 생성
-│   ├── room.astro                  # 방 상세 (식당/방문/리뷰 CRUD, 멤버 관리)
+│   ├── room.astro                  # 방 화면 (목록·지도·메뉴. 조각은 lib/room-view.ts, lib/room-map.ts)
 │   ├── room/
 │   │   ├── add.astro               # 식당 등록 위저드 (3단계)
 │   │   └── restaurant.astro        # 식당 상세 (방문/리뷰 CRUD)

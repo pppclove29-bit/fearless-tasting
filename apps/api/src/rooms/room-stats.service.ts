@@ -1,3 +1,4 @@
+import { hidesScores } from './latest-scores';
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 
@@ -215,7 +216,9 @@ export class RoomStatsService {
       .slice(0, 5);
 
     // ─── 식당별 평균 평점 TOP/BOTTOM ───
+    // 내 점수를 남기지 않은 식당은 빼서, 방 화면에서 가린 점수가 여기서 드러나지 않게 한다
     const restaurantRatings = room.restaurants
+      .filter((r) => !hidesScores(r.visits.flatMap((v) => v.reviews), userId))
       .map((r) => {
         const ratings = r.visits.flatMap((v) => v.reviews.map((rev) => rev.rating));
         return {
