@@ -161,7 +161,7 @@ export async function registerPushToken(apiFetch: (input: string, init?: Request
   }
 
   try {
-    const sw = await navigator.serviceWorker.getRegistration('/sw.js');
+    const sw = await navigator.serviceWorker.getRegistration('/');
     if (!sw) return null;
 
     const token = await getToken(msg, {

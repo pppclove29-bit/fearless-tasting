@@ -3,7 +3,11 @@ import sitemap from '@astrojs/sitemap';
 import cloudflare from '@astrojs/cloudflare';
 import { GUIDE_DATES } from './src/lib/guide-dates.mjs';
 
+// 배포를 구분하는 값. 열어둔 화면이 예전 버전인지 알아보는 데 쓴다 (BaseLayout)
+const BUILD_ID = (process.env.CF_PAGES_COMMIT_SHA || String(Date.now())).slice(0, 13);
+
 export default defineConfig({
+  vite: { define: { __BUILD_ID__: JSON.stringify(BUILD_ID) } },
   site: process.env.SITE_URL || 'http://localhost:4321',
   trailingSlash: 'never',
   // 디렉터리 형식(about/index.html)으로 내보내면 Cloudflare Pages가 /about → /about/ 로

@@ -1,4 +1,4 @@
-const CACHE_NAME = 'fearless-tasting-v9';
+const CACHE_NAME = 'fearless-tasting-v10';
 
 self.addEventListener('install', (event) => {
   event.waitUntil(caches.open(CACHE_NAME).then((cache) => cache.addAll(['/'])));
@@ -34,27 +34,33 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // 네비게이션(HTML) 요청: 항상 네트워크, 오프라인일 때만 캐시 fallback
-  // (HTML 캐시하면 배포 후 이전 버전이 뜨는 문제 발생)
+  // 화면(HTML) 요청: 항상 네트워크. 저장해 둔 화면을 먼저 주면 배포 뒤 예전 화면과 새 코드가 섞여 깨진다.
+  // 페이지 안의 링크 이동은 Astro 라우터가 fetch로 받아 mode가 'navigate'가 아니므로 여기 걸리지 않고
+  // 아래로 내려간다. 그래서 아래에서도 이름에 버전이 들어간 파일 말고는 저장하지 않는다.
   if (request.mode === 'navigate') {
     event.respondWith(
-      fetch(request).catch(() => caches.match(request).then((cached) => cached || caches.match('/')))
+      fetch(request).then((response) => {
+        // 오프라인일 때 보여줄 첫 화면을 최신으로 유지한다
+        if (response.ok && !response.redirected && new URL(request.url).pathname === '/') {
+          const clone = response.clone();
+          caches.open(CACHE_NAME).then((cache) => cache.put('/', clone));
+        }
+        return response;
+      }).catch(() => caches.match('/').then((cached) => cached || Response.error()))
     );
     return;
   }
 
-  // 정적 자산: stale-while-revalidate
+  // 빌드 파일(/_astro/)은 내용이 바뀌면 이름도 바뀌므로 저장해 둔 것을 그대로 쓴다. 나머지는 브라우저에 맡긴다
+  if (!new URL(request.url).pathname.startsWith('/_astro/')) return;
   event.respondWith(
-    caches.match(request).then((cached) => {
-      const fetched = fetch(request).then((response) => {
-        if (response.ok) {
-          const clone = response.clone();
-          caches.open(CACHE_NAME).then((cache) => cache.put(request, clone));
-        }
-        return response;
-      });
-      return cached || fetched;
-    })
+    caches.match(request).then((cached) => cached || fetch(request).then((response) => {
+      if (response.ok) {
+        const clone = response.clone();
+        caches.open(CACHE_NAME).then((cache) => cache.put(request, clone));
+      }
+      return response;
+    }))
   );
 });
 
