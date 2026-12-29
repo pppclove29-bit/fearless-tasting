@@ -43,9 +43,6 @@ export class InquiriesService {
 
   /** 관리자 이메일 알림 (SMTP 미설정 시 스킵) */
   private async sendNotification(inquiry: { category: string; email: string; subject: string; content: string }) {
-    const adminEmail = process.env.ADMIN_EMAIL;
-    if (!this.transporter || !adminEmail) return;
-
     const categoryLabel: Record<string, string> = {
       region_request: '지역 추가 요청',
       bug_report: '버그 신고',
@@ -53,15 +50,25 @@ export class InquiriesService {
       other: '기타',
     };
 
+    await this.mailAdmin(
+      `${categoryLabel[inquiry.category] || '문의'}: ${inquiry.subject}`,
+      `유형: ${categoryLabel[inquiry.category] || inquiry.category}\n보낸 사람: ${inquiry.email}\n\n${inquiry.content}`,
+    );
+  }
+
+  /** 운영자에게 메일을 보낸다. SMTP를 설정하지 않았으면 넘어간다 */
+  async mailAdmin(subject: string, text: string) {
+    const adminEmail = process.env.ADMIN_EMAIL;
+    if (!this.transporter || !adminEmail) return;
     try {
       await this.transporter.sendMail({
         from: process.env.SMTP_USER,
         to: adminEmail,
-        subject: `[무모한 시식가] ${categoryLabel[inquiry.category] || '문의'}: ${inquiry.subject}`,
-        text: `유형: ${categoryLabel[inquiry.category] || inquiry.category}\n보낸 사람: ${inquiry.email}\n\n${inquiry.content}`,
+        subject: `[무모한 시식가] ${subject}`,
+        text,
       });
     } catch {
-      // SMTP 실패해도 문의 저장은 성공이므로 에러 무시
+      // 메일을 못 보내도 저장한 내용은 그대로이므로 넘어간다
     }
   }
 }

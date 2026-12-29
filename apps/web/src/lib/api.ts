@@ -130,7 +130,7 @@ export async function apiFetch(url: string, init?: RequestInit): Promise<Respons
   }
 
   if (res.status === 401) {
-    const isPublicUrl = url.includes('/rooms/public') || url.includes('/auth/kakao') || url.includes('/auth/refresh') || url.includes('/boards');
+    const isPublicUrl = url.includes('/rooms/public') || url.includes('/auth/kakao') || url.includes('/auth/refresh') || url.includes('/boards') || url.startsWith(`${API_BASE}/menu/`);
 
     if (getRefreshToken()) {
       const refreshed = await refreshTokens();

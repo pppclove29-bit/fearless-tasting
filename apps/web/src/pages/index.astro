@@ -3,6 +3,7 @@ import BaseLayout from '@/layouts/BaseLayout.astro';
 import { jsonLd } from '@/lib/json-ld';
 import { icon } from '@/lib/icons';
 import QuickRateBox from '@/components/QuickRateBox.astro';
+import MenuCard from '@/components/MenuCard.astro';
 
 const apiUrl = import.meta.env.PUBLIC_API_URL || 'http://localhost:4000';
 
@@ -90,6 +91,8 @@ const starWidth = (stars: number) => `width:${(stars / 5) * 100}%`;
       <span class="empty-sub">위에서 방을 만들거나 초대받은 방에 입장하세요</span>
     </p>
 
+    <div class="dashboard-menu"><MenuCard /></div>
+
     <!-- 재방문 추천 섹션 (60일 이상 안 간 고평점 식당) -->
     <section id="revisit-section" class="revisit-section" hidden>
       <h3 class="revisit-title">🔄 다시 가볼 만한 곳</h3>
@@ -109,7 +112,7 @@ const starWidth = (stars: number) => `width:${(stars / 5) * 100}%`;
         </p>
       </div>
 
-      <div class="hero-rate"><QuickRateBox source="home" /></div>
+      <div class="hero-rate"><MenuCard /><QuickRateBox source="home" /></div>
 
       <div class="hero-start">
         <div class="hero-cta-group login-only-cta">
@@ -977,6 +980,8 @@ const starWidth = (stars: number) => `width:${(stars / 5) * 100}%`;
   }
 
   /* 재방문 추천 섹션 */
+  .dashboard-menu { margin-top: 2rem; }
+
   .revisit-section {
     margin-top: 2rem;
     padding: 1.25rem;

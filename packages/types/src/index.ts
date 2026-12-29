@@ -55,3 +55,16 @@ export type {
   PostDetail,
   PostRestaurant,
 } from './community';
+export type {
+  Meal,
+  MenuLimit,
+  MenuReportReason,
+  MenuAnswerView,
+  MyMenuQuestion,
+  MenuQuestionDetail,
+  MyMenuAnswer,
+  MenuQuestionToAnswer,
+  MyMenu,
+  MenuRankingItem,
+  MenuReportItem,
+} from './menu';

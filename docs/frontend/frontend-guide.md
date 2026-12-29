@@ -22,6 +22,9 @@ apps/web/src/
 │   │   └── [slug]/
 │   │       ├── [postId].astro      # 게시글 상세
 │   │       └── write.astro         # 게시글 작성
+│   ├── menu.astro                  # 저메추 (조각은 lib/menu-view.ts, 통신은 lib/menu-api.ts)
+│   ├── menu/
+│   │   └── [slug].astro            # 끼니별 메뉴 추천 검색 페이지 (글은 lib/meals.ts)
 │   ├── discover.astro              # 맛집 추천 (고평점/재방문 공개 랭킹)
 │   ├── rankings.astro              # 유저 랭킹
 │   ├── about.astro                 # 서비스 소개
@@ -41,6 +44,7 @@ apps/web/src/
 ├── layouts/                        # 페이지 레이아웃
 │   └── BaseLayout.astro
 ├── components/                     # 재사용 UI 컴포넌트
+│   ├── MenuCard.astro              # 홈의 저메추 상자
 │   └── AdSlot.astro                # 광고 슬롯 (PUBLIC_AD_CLIENT 미설정 시 비활성)
 ├── styles/                         # 글로벌/공통 스타일
 │   └── global.css

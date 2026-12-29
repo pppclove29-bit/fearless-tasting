@@ -1,0 +1,18 @@
+/* 끼니별 메뉴 추천 검색 페이지 */
+.mg { padding: 8px 4px 48px; }
+.mg h1 { margin: 0; font-size: 28px; line-height: 1.36; letter-spacing: -0.03em; }
+.mg h2 { margin: 40px 0 8px; font-size: 21px; line-height: 1.4; letter-spacing: -0.025em; }
+.mg-answer { margin: 8px 0 0; font-size: 17px; line-height: 1.6; color: var(--t2); }
+.mg .mn-now { box-sizing: border-box; padding: 16px 20px; text-decoration: none; }
+.mg .mn-now b { font-size: 21px; }
+.mg .mn-now svg { width: 52px; height: 52px; }
+.mg-rank { list-style: none; margin: 0; padding: 0; }
+.mg-rank li { display: flex; align-items: center; gap: 14px; min-height: 68px; }
+.mg-rank li > b { width: 20px; flex: none; font-size: 18px; color: var(--brand); font-variant-numeric: tabular-nums; }
+.mg-note { margin: 8px 0 0; font-size: 14px; line-height: 1.5; color: var(--t3); }
+.mg-case { padding: 12px 0; }
+.mg-case h3 { margin: 0; font-size: 17px; line-height: 1.5; font-weight: 600; }
+.mg-case p { margin: 2px 0 0; font-size: 16px; line-height: 1.55; color: var(--t1); }
+.mg-case small { display: block; margin-top: 2px; font-size: 15px; line-height: 1.55; color: var(--t2); }
+.mg-more { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
+.mg-more a { display: flex; align-items: center; justify-content: center; min-height: 52px; border-radius: 16px; background: var(--fill); color: var(--t1); font-size: 15px; font-weight: 600; text-decoration: none; }

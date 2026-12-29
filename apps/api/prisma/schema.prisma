@@ -65,6 +65,8 @@ model User {
   onboardingCompletedAt DateTime?
   /// 튜토리얼 진행 상태 (코치마크 튜토리얼별 완료 기록)
   tutorialProgress    UserTutorialProgress[]
+  /// 저메추에서 묻고 답한 기록의 주인
+  menuUser            MenuUser?
   /// 가입일
   createdAt           DateTime               @default(now())
   /// 최종 수정일
@@ -760,4 +762,114 @@ model Inquiry {
   content   String   @db.Text
   /// 작성일
   createdAt DateTime @default(now())
+}
+
+/// 저메추 참여자. 로그인하지 않아도 묻고 답할 수 있어 User와 따로 둔다
+model MenuUser {
+  /// 고유 식별자
+  id               String         @id @default(cuid())
+  /// 로그인하지 않은 사람: 브라우저가 보관하는 랜덤 키의 SHA-256. 로그인하면 비우고 userId로 옮긴다
+  keyHash          String?        @unique @db.VarChar(64)
+  /// 로그인한 사람: 연결된 유저 (답 알림을 보낼 때도 쓴다)
+  user             User?          @relation(fields: [userId], references: [id], onDelete: SetNull)
+  /// 유저 ID (FK)
+  userId           String?        @unique
+  /// 신고 누적에 따른 제한 ('none' | 'answer' 답 불가 | 'all' 묻기·답 모두 불가)
+  limit            String         @default("none") @db.VarChar(10)
+  /// 운영자가 직접 정한 제한이면 자동으로 바꾸지 않는다
+  limitLocked      Boolean        @default(false)
+  /// 신고를 지나치게 많이 해서, 이 사람의 신고를 제한 계산에서 빼는지
+  reportMuted      Boolean        @default(false)
+  /// 운영자가 이 사람의 신고를 다시 반영하기로 한 시각. 그 전 신고로는 다시 의심하지 않는다
+  reportsClearedAt DateTime?
+  /// 물어본 것
+  questions        MenuQuestion[]
+  /// 답한 것
+  answers          MenuAnswer[]
+  /// 신고한 것
+  reports          MenuReport[]
+  /// 생성일
+  createdAt        DateTime       @default(now())
+}
+
+/// 메뉴 추천 질문. 끼니만 고를 수 있고 글은 쓸 수 없다. 언제 마감되는지는 menu/question-policy.ts 참고
+model MenuQuestion {
+  /// 고유 식별자
+  id          String       @id @default(cuid())
+  /// 물어본 사람
+  asker       MenuUser     @relation(fields: [askerId], references: [id], onDelete: Cascade)
+  /// 물어본 사람 ID (FK)
+  askerId     String
+  /// 끼니 ('breakfast' | 'lunch' | 'dinner' | 'snack' | 'night')
+  meal        String       @db.VarChar(10)
+  /// 마감을 정하는 답의 수. 시간이 남았을 때 신고한 답은 빼서 그만큼 다시 받는다
+  answerCount Int          @default(0)
+  /// 먹을 메뉴를 골라 마감한 시각
+  closedAt    DateTime?
+  /// 받은 답
+  answers     MenuAnswer[]
+  /// 생성일
+  createdAt   DateTime     @default(now())
+
+  @@index([createdAt, answerCount])
+  @@index([askerId, createdAt])
+}
+
+/// 메뉴 추천 답
+model MenuAnswer {
+  /// 고유 식별자
+  id         String       @id @default(cuid())
+  /// 답한 질문
+  question   MenuQuestion @relation(fields: [questionId], references: [id], onDelete: Cascade)
+  /// 질문 ID (FK)
+  questionId String
+  /// 답한 사람
+  answerer   MenuUser     @relation(fields: [answererId], references: [id], onDelete: Cascade)
+  /// 답한 사람 ID (FK)
+  answererId String
+  /// 메뉴 이름
+  menu       String       @db.VarChar(12)
+  /// 순위를 셀 때 쓰는 이름 (띄어쓰기를 뺀 것)
+  menuKey    String       @db.VarChar(12)
+  /// 한마디 (받는 사람만 본다)
+  comment    String?      @db.VarChar(30)
+  /// 물어본 사람이 열어본 시각
+  openedAt   DateTime?
+  /// "이걸로 먹을래요"를 누른 시각
+  pickedAt   DateTime?
+  /// 신고받아 숨긴 답
+  hidden     Boolean      @default(false)
+  /// 신고
+  report     MenuReport?
+  /// 생성일
+  createdAt  DateTime     @default(now())
+
+  @@index([questionId])
+  @@index([answererId, createdAt])
+  @@index([hidden, createdAt])
+}
+
+/// 메뉴 추천 답 신고. 답을 받은 사람만 한 번 신고할 수 있다
+model MenuReport {
+  /// 고유 식별자
+  id         String     @id @default(cuid())
+  /// 신고한 답
+  answer     MenuAnswer @relation(fields: [answerId], references: [id], onDelete: Cascade)
+  /// 답 ID (FK)
+  answerId   String     @unique
+  /// 신고한 사람
+  reporter   MenuUser   @relation(fields: [reporterId], references: [id], onDelete: Cascade)
+  /// 신고한 사람 ID (FK)
+  reporterId String
+  /// 이유 ('abuse' | 'sexual' | 'ad' | 'nonsense')
+  reason     String     @db.VarChar(10)
+  /// 처리 상태 ('open' | 'kept' 문제 있음 | 'dismissed' 문제 없음)
+  status     String     @default("open") @db.VarChar(10)
+  /// 운영자가 확인한 시각
+  reviewedAt DateTime?
+  /// 생성일
+  createdAt  DateTime   @default(now())
+
+  @@index([status, createdAt])
+  @@index([reporterId, createdAt])
 }

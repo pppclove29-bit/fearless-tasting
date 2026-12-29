@@ -1,0 +1,37 @@
+---
+/** 홈에서 저메추로 들어가는 상자. 이름은 브라우저의 지금 시각에 맞춰 바꾼다 */
+---
+
+<section class="menu-card" aria-label="메뉴 추천">
+  <h2><span data-menu-nick>저메추</span>?</h2>
+  <p>모르는 누군가가 <span data-menu-name>저녁</span> 메뉴를 골라줘요. 로그인 없이 물어볼 수 있어요.</p>
+  <div>
+    <a href="/menu" class="menu-card-ask" data-menu-start="dinner" rel="nofollow">물어보기</a>
+    <a href="/menu" class="menu-card-give" data-menu-start="answer" rel="nofollow">골라주기</a>
+  </div>
+</section>
+
+<style>
+  .menu-card { margin: 0 0 1rem; padding: 1.25rem; border-radius: 20px; background: var(--brand-tint); text-align: left; word-break: keep-all; }
+  h2 { margin: 0; font-size: 1.25rem; letter-spacing: -0.03em; color: var(--text-heading); }
+  p { margin: 0.2rem 0 0; font-size: 0.95rem; line-height: 1.55; color: var(--text-sub); }
+  div { display: flex; gap: 8px; margin-top: 0.9rem; }
+  a { flex: 1; display: flex; align-items: center; justify-content: center; min-height: 48px; border-radius: 14px; font-weight: 700; text-decoration: none; }
+  .menu-card-ask { background: var(--brand); color: var(--on-brand); }
+  .menu-card-give { background: var(--bg-card); color: var(--text-heading); }
+</style>
+
+<script>
+  import { mealInfo, mealNow } from '@/lib/meals';
+  import { bindMenuStart } from '@/lib/menu-api';
+
+  document.addEventListener('astro:page-load', () => {
+    const { meal, nick, name } = mealInfo(mealNow());
+    document.querySelectorAll<HTMLElement>('.menu-card').forEach((card) => {
+      card.querySelector('[data-menu-nick]')!.textContent = nick;
+      card.querySelector('[data-menu-name]')!.textContent = name;
+      card.querySelector<HTMLElement>('.menu-card-ask')!.dataset.menuStart = meal;
+      bindMenuStart(card);
+    });
+  });
+</script>
