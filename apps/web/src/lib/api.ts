@@ -27,6 +27,7 @@ export type { AppNotification as Notification } from '@repo/types';
 // API 호출 지점에 붙여야 페이지가 늘어나도 이벤트가 새지 않는다.
 import { trackEvent } from './analytics';
 
+import { showToast } from './toast';
 export { showToast, showConfirm, showDangerConfirm, showPermissionExplainer, showPermissionDeniedGuide } from './toast';
 
 const API_BASE = import.meta.env.PUBLIC_API_URL || 'http://localhost:4000';

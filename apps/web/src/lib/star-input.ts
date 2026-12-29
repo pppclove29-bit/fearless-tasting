@@ -4,10 +4,10 @@ import { esc } from './room-view';
 const STAR = 'M12 2l3.09 6.26L22 9.27l-5 4.87L18.18 22 12 18.27 5.82 22 7 14.14l-5-4.87 6.91-1.01L12 2z';
 const row = `<svg viewBox="0 0 120 24" aria-hidden="true">${[0, 1, 2, 3, 4].map((i) => `<path transform="translate(${i * 24})" d="${STAR}"/>`).join('')}</svg>`;
 
-/** guides가 있으면 고른 점수에 맞는 한마디를 아래에 보여준다. optional이면 같은 점수를 다시 눌러 지운다 */
-export function starInputHtml(name: string, label: string, value: number, opts: { optional?: boolean; guides?: string[] } = {}): string {
+/** guides가 있으면 고른 점수에 맞는 한마디를 아래에 보여준다. optional이면 같은 점수를 다시 눌러 지운다. empty는 아직 안 골랐을 때 숫자 자리에 보여줄 말. 값이 바뀌면 starchange 이벤트를 낸다 */
+export function starInputHtml(name: string, label: string, value: number, opts: { optional?: boolean; guides?: string[]; empty?: string } = {}): string {
   return `
-    <div class="si${opts.optional ? ' si--small' : ''}" data-stars="${name}"${opts.optional ? ' data-optional' : ''} data-guides="${esc(JSON.stringify(opts.guides ?? []))}">
+    <div class="si${opts.optional ? ' si--small' : ''}" data-stars="${name}"${opts.optional ? ' data-optional' : ''} data-empty="${esc(opts.empty ?? '–')}" data-guides="${esc(JSON.stringify(opts.guides ?? []))}">
       <span class="si-label">${label}</span>
       <span class="si-stars">${row}<span class="si-on">${row}</span><input type="range" min="0" max="5" step="0.5" value="${value}" aria-label="${label} 별점" /></span>
       <output class="si-num"></output>
@@ -24,9 +24,11 @@ export function bindStarInputs(root: HTMLElement): void {
     const paint = () => {
       const value = Number(input.value);
       el.querySelector<HTMLElement>('.si-on')!.style.width = `${value * 20}%`;
-      el.querySelector('output')!.textContent = value > 0 ? String(value) : '–';
+      el.querySelector('output')!.textContent = value > 0 ? String(value) : el.dataset.empty ?? '';
+      el.classList.toggle('is-empty', value === 0);
       el.querySelector('.si-guide')!.textContent = guides[Math.ceil(value) - 1] ?? '';
       input.setAttribute('aria-valuetext', value > 0 ? `${value}점` : '아직 안 골랐어요');
+      el.dispatchEvent(new CustomEvent('starchange', { bubbles: true }));
     };
     const set = (value: number) => {
       input.value = String(value);
