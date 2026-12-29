@@ -5,14 +5,14 @@ import { DETAIL_ITEMS, REVISIT_LABELS, UNKNOWN_DATE, isDateUnknown, memoText } f
 import { esc, openSheet } from './room-view';
 import { bindStarInputs, starInputHtml, starValue } from './star-input';
 
-const GUIDES: Record<(typeof DETAIL_ITEMS)[number]['key'], string[]> = {
+export const GUIDES: Record<(typeof DETAIL_ITEMS)[number]['key'], string[]> = {
   tasteRating: ['남겼다', '억지로 먹었다', '다 먹었다', '한 그릇 더 먹고 싶었다', '먹는 내내 감탄했다'],
   valueRating: ['돈 줘도 안 먹는다', '좀 비싸다', '적당하다', '가격 대비 만족', '사장님 남는 거 맞아요?'],
   serviceRating: ['손님이 죄인인 줄', '좀 불친절', '보통', '친절하다', '사장님이 내 팬인가보다'],
   cleanlinessRating: ['나오면 안 될 게 나왔다', '좀 지저분', '보통', '깨끗하다', '수술실인가?'],
   accessibilityRating: ['등산인가 식사인가', '한참 헤맸다', '무난하게 도착', '찾기 쉬움', '눈 감고도 감'],
 };
-const WAIT_TIMES = ['없음', '~10분', '~30분', '~1시간', '1시간+'];
+export const WAIT_TIMES = ['없음', '~10분', '~30분', '~1시간', '1시간+'];
 
 interface FormOptions {
   title: string;
@@ -58,7 +58,7 @@ function openForm({ title, html, save, onSaved, remove }: FormOptions): HTMLElem
   return form;
 }
 
-const chips = (name: string, options: [string, string][], picked: string, type: 'radio' | 'checkbox' = 'radio') =>
+export const chips = (name: string, options: [string, string][], picked: string, type: 'radio' | 'checkbox' = 'radio') =>
   options.map(([value, label]) => `<label class="rd-chip"><input type="${type}" name="${name}" value="${esc(value)}"${value === picked ? ' checked' : ''} /><span>${esc(label)}</span></label>`).join('');
 
 export function openReviewForm(roomId: string, review: RoomReviewWithUser, onSaved: () => Promise<void>, onRemove: () => void): void {
@@ -134,11 +134,12 @@ interface KakaoGeo {
   };
 }
 
-/** 주소로 지도 위치를 찾는다. 못 찾으면 null */
-function findCoords(address: string): Promise<{ lat: number; lng: number } | null> {
+/** 주소로 지도 위치를 찾는다. 못 찾거나 지도가 응답하지 않으면 null */
+export function findCoords(address: string): Promise<{ lat: number; lng: number } | null> {
   return new Promise((resolve) => {
     const maps = (window as unknown as { kakao?: { maps?: KakaoGeo } }).kakao?.maps;
     if (!maps) return resolve(null);
+    setTimeout(() => resolve(null), 4000);
     maps.load(() => {
       const { services } = maps;
       if (!services) return resolve(null);

@@ -1,6 +1,7 @@
 ---
 import BaseLayout from '@/layouts/BaseLayout.astro';
 import '@/styles/room-view.css';
+import '@/styles/record-view.css';
 ---
 
 <BaseLayout title="방 상세" description="방의 식당과 리뷰를 확인하세요" noindex appBar>
@@ -444,72 +445,6 @@ import '@/styles/room-view.css';
     margin: 1.25rem 0 0.5rem;
   }
 
-  /* 식당 등록 슬라이드 패널 */
-  .add-rest-drawer-overlay {
-    position: fixed;
-    inset: 0;
-    background: rgba(0, 0, 0, 0.35);
-    z-index: 999;
-    opacity: 0;
-    pointer-events: none;
-    transition: opacity 0.25s;
-  }
-
-  .add-rest-drawer-overlay.open {
-    opacity: 1;
-    pointer-events: auto;
-  }
-
-  .add-rest-drawer {
-    position: fixed;
-    top: 0;
-    right: 0;
-    width: min(400px, 90vw);
-    height: 100%;
-    background: var(--bg);
-    z-index: 1000;
-    transform: translateX(100%);
-    transition: transform 0.3s cubic-bezier(0.4, 0, 0.2, 1);
-    display: flex;
-    flex-direction: column;
-  }
-
-  .add-rest-drawer.open {
-    box-shadow: -4px 0 24px rgba(0, 0, 0, 0.12);
-    transform: translateX(0);
-  }
-
-  .add-rest-drawer-header {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    padding: 1rem 1.25rem;
-    border-bottom: 1px solid var(--border);
-    flex-shrink: 0;
-  }
-
-  .add-rest-drawer-header h3 {
-    font-size: 1rem;
-    font-weight: 700;
-    margin: 0;
-    color: var(--text-heading);
-  }
-
-  .add-rest-drawer-close {
-    background: none;
-    border: none;
-    font-size: 1.4rem;
-    color: var(--text-muted);
-    cursor: pointer;
-    padding: 0.2rem;
-    line-height: 1;
-  }
-
-  .add-rest-drawer-body {
-    flex: 1;
-    overflow-y: auto;
-    padding: 1.25rem;
-  }
   .rec-open-btn {
     padding: 0.55rem 0.9rem;
     background: transparent;
@@ -596,94 +531,6 @@ import '@/styles/room-view.css';
   @keyframes fab-pulse-dark {
     0%, 100% { box-shadow: 0 2px 8px rgba(255, 255, 255, 0.15), 0 0 0 0 rgba(255, 255, 255, 0.35); }
     50% { box-shadow: 0 2px 8px rgba(255, 255, 255, 0.15), 0 0 0 10px rgba(255, 255, 255, 0); }
-  }
-
-  /* 식당 등록 폼 */
-  .add-restaurant-form {
-    background: none;
-    border: none;
-    border-radius: 0;
-    padding: 0;
-    margin-bottom: 0;
-  }
-
-  .auto-filled-info {
-    display: flex;
-    flex-direction: column;
-    gap: 0.15rem;
-    font-size: 0.78rem;
-    color: var(--text-sub);
-    background: var(--bg-hover);
-    padding: 0.55rem 0.75rem;
-    border-radius: 8px;
-    margin-bottom: 0.5rem;
-    border: 1px solid var(--border);
-    line-height: 1.4;
-  }
-
-  .manual-form-hint {
-    font-size: 0.78rem;
-    color: var(--text-muted);
-    margin: 0 0 0.5rem 0;
-    line-height: 1.4;
-  }
-
-  .auto-filled-info[hidden] {
-    display: none;
-  }
-
-  .auto-filled-info span:first-child {
-    font-weight: 600;
-    color: var(--text-heading);
-  }
-
-  .auto-filled-info span:last-child {
-    font-size: 0.72rem;
-    color: var(--text-muted);
-  }
-
-  .add-restaurant-form h3 {
-    font-size: 0.95rem;
-    font-weight: 700;
-    margin-bottom: 0.85rem;
-    color: var(--text-heading);
-  }
-
-  .form-row {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 0.5rem;
-    margin-bottom: 0.5rem;
-  }
-
-  .form-row.full {
-    grid-template-columns: 1fr;
-  }
-
-  .add-restaurant-form input,
-  .add-restaurant-form select {
-    padding: 0.6rem 0.75rem;
-    border: 1.5px solid var(--border);
-    border-radius: 10px;
-    font-size: 0.85rem;
-    width: 100%;
-    background: var(--bg-card);
-    color: var(--text);
-    font-family: inherit;
-    transition: border-color 0.15s;
-  }
-
-  .add-restaurant-form input:focus,
-  .add-restaurant-form select:focus {
-    outline: none;
-    border-color: var(--text-heading);
-  }
-
-  .add-rest-actions {
-    display: flex;
-    align-items: center;
-    gap: 0.75rem;
-    margin-top: 0.75rem;
   }
 
   .btn-primary-sm {
@@ -1295,7 +1142,6 @@ import '@/styles/room-view.css';
     .stats-grid { grid-template-columns: repeat(3, 1fr); gap: 0.5rem; }
     .stats-grid .stat-card { padding: 0.8rem 0.9rem; }
     .stats-grid .stat-card-icon { display: none; }
-    .form-row { grid-template-columns: 1fr; }
   }
 
   .empty-text {
@@ -1722,102 +1568,6 @@ import '@/styles/room-view.css';
     font-size: 0.85rem;
   }
 
-  /* 주소 검색 자동완성 */
-  .address-search-wrap {
-    position: relative;
-  }
-
-  .address-results {
-    position: absolute;
-    top: 100%;
-    left: 0;
-    right: 0;
-    z-index: 10;
-    background: var(--bg-card);
-    border: 1px solid var(--border-mid);
-    border-top: none;
-    border-radius: 0 0 6px 6px;
-    max-height: 200px;
-    overflow-y: auto;
-    box-shadow: 0 4px 12px var(--shadow);
-  }
-
-  .address-result-item {
-    display: flex;
-    gap: 0.5rem;
-    padding: 0.5rem 0.65rem;
-    font-size: 0.8rem;
-    cursor: pointer;
-    border-bottom: 1px solid var(--border-light);
-  }
-
-  .address-result-item:hover {
-    background: var(--bg-hover);
-  }
-
-  .address-result-info {
-    flex: 1;
-    min-width: 0;
-  }
-
-  .address-result-name {
-    font-weight: 600;
-    color: var(--text-heading);
-    margin-bottom: 0.1rem;
-  }
-
-  .address-result-addr {
-    color: var(--text-muted);
-    font-size: 0.75rem;
-  }
-
-  .rest-search-empty {
-    padding: 0.85rem;
-    text-align: center;
-    color: var(--text-muted);
-    font-size: 0.8rem;
-  }
-  .rest-search-sentinel {
-    padding: 0.6rem;
-    text-align: center;
-    color: var(--text-muted);
-    font-size: 0.72rem;
-  }
-
-  .search-source-tabs {
-    display: flex;
-    gap: 0.3rem;
-    padding: 0.35rem 0.35rem 0;
-    border-bottom: 1px solid var(--border-light);
-    background: var(--bg-card);
-    position: sticky;
-    top: 0;
-    z-index: 1;
-  }
-  .search-source-tab {
-    flex: 1;
-    padding: 0.4rem 0.5rem;
-    border: none;
-    background: none;
-    font-size: 0.78rem;
-    font-weight: 500;
-    color: var(--text-muted);
-    cursor: pointer;
-    font-family: inherit;
-    border-bottom: 2px solid transparent;
-  }
-  .search-source-tab.active {
-    color: var(--text-heading);
-    font-weight: 700;
-    border-bottom-color: var(--text-heading);
-  }
-  .src-count {
-    display: inline-block;
-    font-size: 0.7rem;
-    color: var(--text-muted);
-    margin-left: 0.2rem;
-  }
-
   /* 정렬 트리거 버튼 */
   .sort-trigger-btn {
     display: inline-flex;
@@ -1945,7 +1695,6 @@ import '@/styles/room-view.css';
   import {
     fetchCurrentUser, fetchRoom, deleteRoom, leaveRoom,
     updateRoomMemberRole, kickRoomMember, transferOwnership,
-    createRoomRestaurant, searchNaverPlaces,
     toggleRoomPublic, updateRoom, regenerateInviteCode,
     fetchRoomStats,
     createPoll, fetchPolls, votePoll, closePoll,
@@ -1962,6 +1711,9 @@ import '@/styles/room-view.css';
   import { icon } from '@/lib/icons';
   import { scorePath } from '@/lib/ask-score';
   import { foodIcon } from '@/lib/food-icons';
+  import { maybeRequestPushAfterCommit } from '@/lib/push-onboard';
+  import { takeSaved } from '@/lib/record-saved';
+  import type { SavedRecord } from '@/lib/record-saved';
   import { createRoomMap, hasCoords } from '@/lib/room-map';
   import type { KakaoMaps, RoomMap } from '@/lib/room-map';
   import { RV_ICON, SORTS, closeSheet, esc as escapeAttr, facesHtml, openSheet, rowHtml, scoreSheetHtml, sortPlaces } from '@/lib/room-view';
@@ -2333,14 +2085,12 @@ import '@/styles/room-view.css';
         </div>
         ${Object.keys(PANEL_TITLES).filter(isPanelEnabled).map((name) => `<div id="tab-${name}"${name === 'search' ? '' : ' class="rv-panel"'} hidden></div>`).join('')}
         <div class="rv-cta" id="rv-cta"></div>
-        ${currentRoom.tabWishlistEnabled ? '<div id="wishlist-form"></div>' : ''}
       </div>
     `;
 
     content.hidden = false;
     attachHeaderHandlers();
-    if (currentRoom.tabWishlistEnabled) renderWishlistForm();
-    else activeTab = 'restaurants';
+    if (!currentRoom.tabWishlistEnabled) activeTab = 'restaurants';
     renderMain();
     applyView('');
     if (currentRoom.tabPollEnabled) {
@@ -2408,7 +2158,7 @@ import '@/styles/room-view.css';
 
   function renderCta(count: number) {
     byId('rv-cta').innerHTML = activeTab === 'wishlist'
-      ? '<button type="button" class="rv-btn" id="wishlist-register-btn" data-act="wish-add">가고 싶은 곳 추가</button>'
+      ? `<a class="rv-btn" id="wishlist-register-btn" href="/room/add?roomId=${currentRoom.id}&mode=wish">가고 싶은 곳 추가</a>`
       : `${count >= TOOLS_FROM ? '<button type="button" class="rv-btn rv-btn--sub" id="rec-open-btn">오늘 뭐 먹지?</button>' : ''}
          <a class="rv-btn" id="add-rest-btn" href="/room/add?roomId=${currentRoom.id}">${count ? '가본 곳 추가' : '첫 맛집 남기기'}</a>`;
   }
@@ -2643,7 +2393,6 @@ import '@/styles/room-view.css';
       case 'share': byId('share-popover').hidden = false; break;
       case 'unscored': unscoredOnly = !unscoredOnly; renderMain(); break;
       case 'map': mapMode = !mapMode; renderMain(); break;
-      case 'wish-add': toggleWishlistDrawer(true); break;
       case 'locate': showMyLocation(); break;
       case 'sort': openRoomSortSheet(SORTS, sortOrder, (value) => { sortOrder = value; renderMain(); }); break;
     }
@@ -3832,63 +3581,7 @@ import '@/styles/room-view.css';
     panel.innerHTML = `<div class="timeline-list">${timelineHtml}</div>`;
   }
 
-  // ─── 가고 싶은 곳 추가 ───
-
-  function renderWishlistForm() {
-    byId('wishlist-form').innerHTML = `
-      <div class="add-rest-drawer-overlay" id="wishlist-drawer-overlay"></div>
-      <div class="add-rest-drawer" id="wishlist-drawer">
-        <div class="add-rest-drawer-header">
-          <h3>가고 싶은 곳 추가</h3>
-          <button type="button" class="add-rest-drawer-close" id="close-wishlist-drawer" aria-label="닫기">&times;</button>
-        </div>
-        <div class="add-rest-drawer-body">
-          <div class="add-restaurant-form">
-            ${hasKakaoMap ? `
-              <p class="manual-form-hint">가게 이름으로 찾아보세요.</p>
-              <div class="form-row full address-search-wrap">
-                <input type="text" id="wl-rest-search" placeholder="식당 이름으로 검색" autocomplete="off" />
-                <div id="wl-address-results" class="address-results" hidden>
-                  <div class="search-source-tabs" id="wl-source-tabs" hidden>
-                    <button type="button" class="search-source-tab active" data-source="kakao">카카오 <span class="src-count" id="wl-kakao-count">0</span></button>
-                    <button type="button" class="search-source-tab" data-source="naver">네이버 <span class="src-count" id="wl-naver-count">0</span></button>
-                  </div>
-                  <div id="wl-result-list"></div>
-                </div>
-              </div>
-              <div class="auto-filled-info" id="wl-auto-filled-info" hidden>
-                <span id="wl-auto-filled-name"></span>
-                <span id="wl-auto-filled-address"></span>
-                <span id="wl-auto-filled-category"></span>
-              </div>
-              <input type="hidden" id="wl-rest-name" />
-              <input type="hidden" id="wl-rest-address" />
-              <input type="hidden" id="wl-rest-province" />
-              <input type="hidden" id="wl-rest-city" />
-              <input type="hidden" id="wl-rest-neighborhood" />
-              <input type="hidden" id="wl-rest-category" />
-              <input type="hidden" id="wl-rest-lat" />
-              <input type="hidden" id="wl-rest-lng" />
-              <div class="add-rest-actions">
-                <button type="button" class="btn-primary-sm" id="wl-submit-btn" disabled>추가하기</button>
-              </div>
-            ` : '<p class="empty-text">카카오 지도가 활성화되어 있지 않아 가고 싶은 곳을 추가할 수 없어요.</p>'}
-          </div>
-        </div>
-      </div>
-    `;
-    byId('close-wishlist-drawer').addEventListener('click', () => toggleWishlistDrawer(false));
-    byId('wishlist-drawer-overlay').addEventListener('click', () => toggleWishlistDrawer(false));
-    attachWishlistRegisterHandler();
-    if (hasKakaoMap) attachWishlistSearchHandler();
-  }
-
-  function toggleWishlistDrawer(open: boolean) {
-    byId('wishlist-drawer').classList.toggle('open', open);
-    byId('wishlist-drawer-overlay').classList.toggle('open', open);
-    document.body.style.overflow = open ? 'hidden' : '';
-    if (open) document.getElementById('wl-rest-search')?.focus();
-  }
+  // ─── 방 정보 다시 받기 ───
 
   /** 가고 싶은 곳이 늘었을 때 목록을 다시 받는다 */
   async function reloadRoom() {
@@ -3896,273 +3589,38 @@ import '@/styles/room-view.css';
     renderMain();
   }
 
-  function attachWishlistSearchHandler() {
-    const searchInput = document.getElementById('wl-rest-search') as HTMLInputElement | null;
-    const results = document.getElementById('wl-address-results');
-    const info = document.getElementById('wl-auto-filled-info');
-    const nameEl = document.getElementById('wl-auto-filled-name');
-    const addressEl = document.getElementById('wl-auto-filled-address');
-    const categoryEl = document.getElementById('wl-auto-filled-category');
-    const submitBtn = document.getElementById('wl-submit-btn') as HTMLButtonElement | null;
-    if (!searchInput || !results || !info || !nameEl || !addressEl || !categoryEl || !submitBtn) return;
+  /** 다른 화면이나 시트를 보고 있으면 그대로 둔다 */
+  const isBrowsing = () => !byId('rv-main').hidden && !document.querySelector('.rv-dim:not([hidden]), .modal-overlay:not([hidden])');
 
-    const resultList = document.getElementById('wl-result-list') as HTMLElement | null;
-    const sourceTabsEl = document.getElementById('wl-source-tabs') as HTMLElement | null;
-    const kakaoCountEl = document.getElementById('wl-kakao-count');
-    const naverCountEl = document.getElementById('wl-naver-count');
-    if (!resultList) return;
+  /** 앱을 다시 열었을 때 그 사이 올라온 기록을 보여준다. 바뀐 게 없으면 화면을 다시 그리지 않는다 */
+  async function refreshOnReturn() {
+    if (document.hidden || !currentRoom || !isBrowsing()) return;
+    const latest = await fetchRoom(currentRoom.id).catch(() => null);
+    if (!latest || !isBrowsing() || JSON.stringify(latest) === JSON.stringify(currentRoom)) return;
+    currentRoom = latest;
+    renderPage();
+  }
+  document.addEventListener('visibilitychange', refreshOnReturn);
+  document.addEventListener('astro:before-swap', () => document.removeEventListener('visibilitychange', refreshOnReturn), { once: true });
 
-    const pMap: Record<string, string> = {
-      '서울': '서울특별시', '부산': '부산광역시', '대구': '대구광역시',
-      '인천': '인천광역시', '광주': '광주광역시', '대전': '대전광역시',
-      '울산': '울산광역시', '세종': '세종특별자치시', '경기': '경기도',
-      '강원': '강원특별자치도', '충북': '충청북도', '충남': '충청남도',
-      '전북': '전북특별자치도', '전남': '전라남도', '경북': '경상북도',
-      '경남': '경상남도', '제주': '제주특별자치도',
-    };
-
-    type UnifiedPlace = { source: 'kakao' | 'naver'; name: string; address: string; category: string; lat: string; lng: string };
-    let kakaoResults: UnifiedPlace[] = [];
-    let naverResults: UnifiedPlace[] = [];
-    let activeSource: 'kakao' | 'naver' = 'kakao';
-
-    function pickPlace(p: UnifiedPlace) {
-      const parts = p.address.split(' ').filter(Boolean);
-      (document.getElementById('wl-rest-name') as HTMLInputElement).value = p.name;
-      (document.getElementById('wl-rest-address') as HTMLInputElement).value = p.address;
-      (document.getElementById('wl-rest-province') as HTMLInputElement).value = pMap[parts[0]] || parts[0] || '';
-      (document.getElementById('wl-rest-city') as HTMLInputElement).value = parts[1] || '';
-      (document.getElementById('wl-rest-neighborhood') as HTMLInputElement).value = parts[2] || '';
-      (document.getElementById('wl-rest-category') as HTMLInputElement).value = p.category;
-      (document.getElementById('wl-rest-lat') as HTMLInputElement).value = p.lat;
-      (document.getElementById('wl-rest-lng') as HTMLInputElement).value = p.lng;
-
-      nameEl!.textContent = p.name;
-      addressEl!.textContent = p.address;
-      categoryEl!.textContent = p.category;
-      info!.hidden = false;
-      results!.hidden = true;
-      searchInput!.value = p.name;
-      submitBtn!.disabled = false;
-    }
-
-    let kakaoPage = 1;
-    let kakaoHasMore = false;
-    let naverStart = 1;
-    let naverHasMore = false;
-    let currentQuery = '';
-    let loadingMore = false;
-    let sentinelIO: IntersectionObserver | null = null;
-
-    function kakaoGeocode(address: string): Promise<{ lat: string; lng: string }> {
-      return new Promise((resolve) => {
-        const kakao = (window as Record<string, unknown>).kakao as { maps?: { services?: { Geocoder: new () => { addressSearch: (a: string, cb: (res: Array<{ x: string; y: string }>, status: string) => void) => void }; Status: { OK: string } } } };
-        if (!kakao?.maps?.services) { resolve({ lat: '', lng: '' }); return; }
-        const geocoder = new kakao.maps.services.Geocoder();
-        geocoder.addressSearch(address, (res, status) => {
-          if (status === kakao.maps!.services!.Status.OK && res[0]) {
-            resolve({ lat: res[0].y, lng: res[0].x });
-          } else {
-            resolve({ lat: '', lng: '' });
-          }
-        });
-      });
-    }
-
-    async function kakaoSearchPage(q: string, page: number): Promise<{ items: UnifiedPlace[]; hasMore: boolean }> {
-      const kakao = (window as Record<string, unknown>).kakao as { maps?: { services?: { Places: new () => { keywordSearch: (q: string, cb: (data: { place_name: string; address_name: string; road_address_name?: string; category_group_name?: string; y: string; x: string }[], status: string, pagination: { hasNextPage?: boolean }) => void, opts?: { page?: number }) => void }; Status: { OK: string } } } };
-      if (!kakao?.maps?.services) return { items: [], hasMore: false };
-      return new Promise((resolve) => {
-        const ps = new kakao.maps!.services!.Places();
-        ps.keywordSearch(q, (data, status, pagination) => {
-          if (status !== kakao.maps!.services!.Status.OK || !data) { resolve({ items: [], hasMore: false }); return; }
-          const items: UnifiedPlace[] = data.map((p) => ({
-            source: 'kakao',
-            name: p.place_name,
-            address: p.road_address_name || p.address_name,
-            category: p.category_group_name || '기타',
-            lat: p.y,
-            lng: p.x,
-          }));
-          resolve({ items, hasMore: !!pagination?.hasNextPage });
-        }, { page });
-      });
-    }
-
-    async function naverSearchPage(q: string, start: number): Promise<{ items: UnifiedPlace[]; hasMore: boolean }> {
-      const { items: rawItems, hasMore } = await searchNaverPlaces(q, start);
-      const converted: UnifiedPlace[] = await Promise.all(rawItems.map(async (item) => {
-        const fullAddr = item.roadAddress || item.address;
-        const { lat, lng } = await kakaoGeocode(fullAddr);
-        return {
-          source: 'naver' as const,
-          name: item.name,
-          address: fullAddr,
-          category: (item.category.split('>').pop() || '기타').trim(),
-          lat,
-          lng,
-        };
-      }));
-      return { items: converted, hasMore };
-    }
-
-    function renderActiveList() {
-      sentinelIO?.disconnect();
-      sentinelIO = null;
-      const list = activeSource === 'kakao' ? kakaoResults : naverResults;
-      const hasMore = activeSource === 'kakao' ? kakaoHasMore : naverHasMore;
-      if (list.length === 0) {
-        resultList!.innerHTML = `<div class="rest-search-empty">${activeSource === 'kakao' ? '카카오' : '네이버'} 검색 결과가 없습니다.</div>`;
-        return;
-      }
-      const itemsHtml = list.map((p, i) =>
-        `<div class="address-result-item" role="button" tabindex="0" data-idx="${i}">
-          <div class="address-result-info">
-            <div class="address-result-name">${escapeHtml(p.name)}</div>
-            <div class="address-result-addr">${escapeHtml(p.address)}</div>
-          </div>
-        </div>`,
-      ).join('');
-      const sentinelHtml = hasMore ? '<div class="rest-search-sentinel">더 불러오는 중...</div>' : '';
-      resultList!.innerHTML = itemsHtml + sentinelHtml;
-      for (const item of resultList!.querySelectorAll<HTMLElement>('.address-result-item')) {
-        item.addEventListener('click', () => {
-          const idx = parseInt(item.dataset.idx || '0', 10);
-          const p = (activeSource === 'kakao' ? kakaoResults : naverResults)[idx];
-          if (p) pickPlace(p);
-        });
-      }
-      const sentinel = resultList!.querySelector<HTMLElement>('.rest-search-sentinel');
-      if (sentinel) {
-        sentinelIO = new IntersectionObserver((entries) => {
-          if (entries[0].isIntersecting) loadMore();
-        }, { root: results, rootMargin: '50px' });
-        sentinelIO.observe(sentinel);
-      }
-    }
-
-    async function loadMore() {
-      if (loadingMore || !currentQuery) return;
-      const hasMore = activeSource === 'kakao' ? kakaoHasMore : naverHasMore;
-      if (!hasMore) return;
-      loadingMore = true;
-      if (activeSource === 'kakao') {
-        kakaoPage++;
-        const { items, hasMore: more } = await kakaoSearchPage(currentQuery, kakaoPage);
-        kakaoResults = kakaoResults.concat(items);
-        kakaoHasMore = more;
-        if (kakaoCountEl) kakaoCountEl.textContent = String(kakaoResults.length);
-      } else {
-        naverStart += 5;
-        const { items, hasMore: more } = await naverSearchPage(currentQuery, naverStart);
-        naverResults = naverResults.concat(items);
-        naverHasMore = more;
-        if (naverCountEl) naverCountEl.textContent = String(naverResults.length);
-      }
-      loadingMore = false;
-      renderActiveList();
-    }
-
-    // 소스 탭 전환
-    for (const tabBtn of sourceTabsEl?.querySelectorAll<HTMLButtonElement>('.search-source-tab') || []) {
-      tabBtn.addEventListener('click', () => {
-        activeSource = (tabBtn.dataset.source as 'kakao' | 'naver') || 'kakao';
-        for (const b of sourceTabsEl!.querySelectorAll('.search-source-tab')) b.classList.remove('active');
-        tabBtn.classList.add('active');
-        renderActiveList();
-      });
-    }
-
-    let timer: ReturnType<typeof setTimeout> | null = null;
-    searchInput.addEventListener('input', () => {
-      if (timer) clearTimeout(timer);
-      const q = searchInput.value.trim();
-      if (!q || q.length < 2) { results.hidden = true; return; }
-      timer = setTimeout(async () => {
-        currentQuery = q;
-        kakaoResults = []; kakaoPage = 1; kakaoHasMore = false;
-        naverResults = []; naverStart = 1; naverHasMore = false;
-
-        results.hidden = false;
-        if (sourceTabsEl) sourceTabsEl.hidden = false;
-        resultList.innerHTML = '<div class="rest-search-empty">검색 중...</div>';
-
-        const [k, n] = await Promise.all([
-          kakaoSearchPage(q, 1),
-          naverSearchPage(q, 1).catch(() => ({ items: [] as UnifiedPlace[], hasMore: false })),
-        ]);
-        kakaoResults = k.items; kakaoHasMore = k.hasMore;
-        naverResults = n.items; naverHasMore = n.hasMore;
-        if (kakaoCountEl) kakaoCountEl.textContent = String(kakaoResults.length);
-        if (naverCountEl) naverCountEl.textContent = String(naverResults.length);
-
-        activeSource = (kakaoResults.length === 0 && naverResults.length > 0) ? 'naver' : 'kakao';
-        for (const b of sourceTabsEl!.querySelectorAll('.search-source-tab')) {
-          b.classList.toggle('active', (b as HTMLElement).dataset.source === activeSource);
-        }
-        renderActiveList();
-      }, 300);
+  /** 식당 추가에서 저장하고 돌아왔을 때 한 번 뜬다 */
+  function openSavedSheet({ visitId, name, rating }: SavedRecord) {
+    const others = currentRoom.members.filter((m) => m.userId !== currentUser.id);
+    const who = others.length === 0 ? '같이 먹은 사람' : others.length === 1 ? `${others[0].user.nickname}님` : '다른 멤버';
+    const isFull = currentRoom.inviteRequired;
+    const ask = `<a class="rv-btn${isFull ? '' : ' rv-btn--sub'}" href="${escapeAttr(scorePath(currentRoom.id, visitId))}">${escapeAttr(who)}에게 점수 물어보기</a>`;
+    const { el, close } = openSheet('저장했어요', `
+      <svg viewBox="0 0 60 60" aria-hidden="true"><circle cx="30" cy="30" r="30" fill="var(--brand)"/><path d="M18.5 31l8 8 15.5-17" fill="none" stroke="var(--on-brand)" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      <p>${isFull ? '혼자서는 3곳까지 남길 수 있어요.<br />한 명만 들어오면 계속 남길 수 있어요.' : `${escapeAttr(name)}에 ${rating}점을 줬어요.`}</p>
+      ${isFull ? '' : `<a class="rv-btn" href="/room/add?roomId=${currentRoom.id}&more=1">한 곳 더 남기기</a>`}
+      ${ask}
+      <button type="button" class="rv-btn rv-btn--text" data-close>닫기</button>`);
+    el.classList.add('rc-done');
+    el.querySelector('[data-close]')!.addEventListener('click', () => {
+      close();
+      maybeRequestPushAfterCommit('review_create_wizard').catch(() => {});
     });
   }
-
-  function attachWishlistRegisterHandler() {
-    const submitBtn = document.getElementById('wl-submit-btn') as HTMLButtonElement | null;
-    if (!submitBtn) return;
-    submitBtn.addEventListener('click', async () => {
-      const name = (document.getElementById('wl-rest-name') as HTMLInputElement).value;
-      const address = (document.getElementById('wl-rest-address') as HTMLInputElement).value;
-      const province = (document.getElementById('wl-rest-province') as HTMLInputElement).value;
-      const city = (document.getElementById('wl-rest-city') as HTMLInputElement).value;
-      const neighborhood = (document.getElementById('wl-rest-neighborhood') as HTMLInputElement).value;
-      const category = (document.getElementById('wl-rest-category') as HTMLInputElement).value;
-      const lat = (document.getElementById('wl-rest-lat') as HTMLInputElement).value;
-      const lng = (document.getElementById('wl-rest-lng') as HTMLInputElement).value;
-      if (!name || !address) { showToast('식당을 검색하여 선택해 주세요.'); return; }
-
-      submitBtn.disabled = true;
-      submitBtn.textContent = '추가하는 중...';
-      try {
-        await createRoomRestaurant(currentRoom.id, {
-          name, address, province, city, neighborhood, category,
-          latitude: lat ? Number(lat) : undefined,
-          longitude: lng ? Number(lng) : undefined,
-          isClosed: false,
-          isWishlist: true,
-        } as Parameters<typeof createRoomRestaurant>[1]);
-        showToast('가고 싶은 곳에 추가했어요.', 'success');
-        toggleWishlistDrawer(false);
-        // 폼 초기화
-        (document.getElementById('wl-rest-search') as HTMLInputElement).value = '';
-        const info = document.getElementById('wl-auto-filled-info');
-        if (info) info.hidden = true;
-        await reloadRoom();
-      } catch (err) {
-        showToast(err instanceof Error ? err.message : '추가하지 못했어요. 다시 시도해 주세요.');
-      } finally {
-        submitBtn.disabled = false;
-        submitBtn.textContent = '추가하기';
-      }
-    });
-  }
-
-  const shortProvinceMap: Record<string, string> = {
-    '서울': '서울특별시', '부산': '부산광역시', '대구': '대구광역시',
-    '인천': '인천광역시', '광주': '광주광역시', '대전': '대전광역시',
-    '울산': '울산광역시', '세종': '세종특별자치시', '경기': '경기도',
-    '강원': '강원특별자치도', '충북': '충청북도', '충남': '충청남도',
-    '전북': '전북특별자치도', '전남': '전라남도', '경북': '경상북도',
-    '경남': '경상남도', '제주': '제주특별자치도',
-  };
-
-  /** 주소 문자열에서 시/도, 시군구, 읍면동 자동 파싱 */
-  function parseAddress(address: string): { province: string; city: string; neighborhood: string } {
-    const parts = address.split(' ').filter(Boolean);
-    const rawProvince = parts[0] || '';
-    const province = shortProvinceMap[rawProvince] || rawProvince;
-    return { province, city: parts[1] || '', neighborhood: parts[2] || '' };
-  }
-
-  // ─── 카카오 장소 검색 (식당 등록 폼) ───
 
   let kakaoMapsLoaded = false;
 
@@ -4454,7 +3912,7 @@ import '@/styles/room-view.css';
   content.addEventListener('click', (e) => {
     if (!currentRoom?.inviteRequired || !(e.target instanceof Element)) return;
     const link = e.target.closest<HTMLAnchorElement>('a[href^="/room/add"]');
-    if (!link || link.href.includes('restaurantId=')) return;
+    if (!link || /restaurantId=|mode=wish/.test(link.href)) return;
     e.preventDefault();
     document.getElementById('invite-gate-card')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
     showToast('같이 먹을 사람을 초대하면 새 식당을 계속 기록할 수 있어요.', 'info');
@@ -4531,6 +3989,9 @@ import '@/styles/room-view.css';
       } else if (tabParam) {
         applyView(tabParam);
       }
+
+      const saved = takeSaved(room.id);
+      if (saved) openSavedSheet(saved);
     } catch (err) {
       console.error('[room] load failed:', err);
       loadingMsg.hidden = true;

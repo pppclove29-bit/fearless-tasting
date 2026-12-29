@@ -76,6 +76,20 @@ import '@/styles/restaurant-view.css';
     // 다시 못 불러오면 옛 화면을 남기지 않는다 (내 점수를 지운 뒤에도 남의 점수가 보이면 안 된다)
     const reload = () => load(ctx.myId).catch(() => location.reload());
 
+    /** 앱을 다시 열었을 때 그 사이 남긴 점수를 보여준다. 쓰던 시트나 올리던 사진이 있으면 그대로 둔다 */
+    async function refreshOnReturn() {
+      const isBusy = () => uploading || !!document.querySelector('.rv-dim');
+      if (document.hidden || !ctx || isBusy()) return;
+      const before = ctx;
+      const [room, detail] = await Promise.all([fetchRoom(roomId), fetchRoomRestaurant(roomId, restaurantId)]).catch(() => []);
+      if (!room || !detail || isBusy() || ctx !== before) return;
+      if (JSON.stringify([room, detail]) === JSON.stringify([ctx.room, ctx.detail])) return;
+      ctx = { ...ctx, room, detail };
+      render();
+    }
+    document.addEventListener('visibilitychange', refreshOnReturn);
+    document.addEventListener('astro:before-swap', () => document.removeEventListener('visibilitychange', refreshOnReturn), { once: true });
+
     const visits = () => sortVisits(ctx.detail.visits);
     const canEditPlace = () => ctx.canManage || ctx.detail.addedById === ctx.myId;
     const canEditVisit = (v: RoomVisitWithDetails) => ctx.canManage || v.createdById === ctx.myId;

@@ -1,1386 +1,494 @@
 ---
 import BaseLayout from '@/layouts/BaseLayout.astro';
+import '@/styles/room-view.css';
+import '@/styles/restaurant-view.css';
+import '@/styles/record-view.css';
 ---
 
-<BaseLayout title="식당 등록 · 리뷰" description="식당 등록부터 리뷰까지 한 번에" noindex>
-  <div id="add-page">
-    <p id="loading-msg" class="status-msg">로딩 중...</p>
-    <p id="error-msg" class="status-msg error" hidden></p>
-    <div id="add-content" hidden></div>
+<BaseLayout title="식당 추가" description="다녀온 식당에 점수를 남겨보세요" noindex appBar>
+  <div id="record-page" class="rv">
+    <div class="rv-nav"><a id="rc-back" href="/rooms" aria-label="닫기"></a></div>
+    <p id="rc-status" class="rd-status" role="status">불러오는 중이에요</p>
+    <section id="rc-find" class="rc" hidden></section>
+    <section id="rc-manual" class="rc" hidden></section>
+    <section id="rc-score" class="rc" hidden></section>
+    <div id="rc-undo" class="rc-undo" role="status" hidden><span>가고 싶은 곳에 담았어요.</span><button type="button">되돌리기</button></div>
+    <div id="rc-cta" class="rv-cta" hidden><button type="submit" class="rv-btn"></button></div>
   </div>
-
-<style is:global>
-  #add-page {
-    max-width: 480px;
-    margin: 0 auto;
-    padding: 1rem;
-  }
-
-  .status-msg { text-align: center; padding: 2rem 0; color: var(--text-muted); font-size: 0.9rem; }
-  .status-msg.error { color: #dc2626; }
-
-  .add-back-link {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.3rem;
-    font-size: 0.82rem;
-    color: var(--text-muted);
-    text-decoration: none;
-    margin-bottom: 1rem;
-  }
-  .add-back-link:hover { color: var(--text); }
-
-  /* 스텝 인디케이터 */
-  .step-indicator {
-    display: flex;
-    align-items: flex-start;
-    gap: 0;
-    margin-bottom: 1.5rem;
-  }
-
-  .step-col {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: 0.3rem;
-    flex-shrink: 0;
-  }
-
-  .step-dot {
-    width: 36px;
-    height: 36px;
-    border-radius: 10px;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    font-size: 0.95rem;
-    font-weight: 800;
-    border: 1.5px solid var(--border);
-    color: var(--text-muted);
-    background: var(--bg-card);
-    transition: all 0.3s;
-  }
-  .step-dot.active { border-color: var(--brand); color: var(--brand); background: var(--brand-tint); }
-  .step-dot.done { border-color: var(--brand); color: var(--brand); background: var(--brand-tint); }
-
-  .step-label {
-    font-size: 0.72rem;
-    font-weight: 500;
-    color: var(--text-muted);
-  }
-  .step-label.active { color: var(--text-heading); font-weight: 700; }
-  .step-label.done { color: var(--text-heading); font-weight: 700; }
-
-  .step-line {
-    flex: 1;
-    height: 2px;
-    background: var(--border);
-    transition: background 0.3s;
-    margin-top: 17px;
-  }
-  .step-line.done { background: var(--brand); }
-
-  /* 스텝 컨텐츠 */
-  .step-panel { display: none; }
-  .step-panel.active { display: block; }
-
-  .step-panel-inner {
-    background: var(--bg-card);
-    border: 1px solid var(--border);
-    border-radius: 14px;
-    padding: 1.5rem;
-    margin-bottom: 1rem;
-  }
-
-  .step-title {
-    font-size: 1.1rem;
-    font-weight: 700;
-    color: var(--text-heading);
-    margin-bottom: 0.4rem;
-  }
-
-  .step-desc {
-    font-size: 0.78rem;
-    color: var(--text-muted);
-    margin-bottom: 1.2rem;
-  }
-
-  /* 공통 폼 */
-  .form-group { margin-bottom: 1rem; }
-
-  .form-label {
-    display: block;
-    font-size: 0.78rem;
-    font-weight: 600;
-    color: var(--text-sub);
-    margin-bottom: 0.35rem;
-  }
-
-  .form-input {
-    width: 100%;
-    padding: 0.55rem 0.75rem;
-    border: 1px solid var(--border-mid);
-    border-radius: 8px;
-    font-size: 0.85rem;
-    font-family: inherit;
-    background: var(--bg-card);
-    color: var(--text);
-    transition: border-color 0.15s;
-    box-shadow: inset 0 1px 2px rgba(0,0,0,0.04);
-  }
-  .form-input:focus { border-color: var(--text-heading); outline: none; box-shadow: none; }
-  .form-input::placeholder { color: var(--text-muted); }
-
-  .form-textarea {
-    width: 100%;
-    padding: 0.55rem 0.75rem;
-    border: 1px solid var(--border-mid);
-    border-radius: 8px;
-    font-size: 0.85rem;
-    font-family: inherit;
-    background: var(--bg-card);
-    color: var(--text);
-    min-height: 70px;
-    resize: vertical;
-    box-shadow: inset 0 1px 2px rgba(0,0,0,0.04);
-  }
-  .form-textarea:focus { border-color: var(--text-heading); outline: none; box-shadow: none; }
-
-  /* 구분선 */
-  .form-divider {
-    border: none;
-    border-top: 1px solid var(--border-light);
-    margin: 1.2rem 0;
-  }
-
-  .form-section-title {
-    font-size: 0.82rem;
-    font-weight: 600;
-    color: var(--text-heading);
-    margin-bottom: 0.8rem;
-  }
-
-  /* 카카오 검색 */
-  .search-wrap { position: relative; }
-
-  .search-results {
-    position: absolute;
-    top: 100%;
-    left: 0;
-    right: 0;
-    max-height: 300px;
-    overflow-y: auto;
-    background: var(--bg-card);
-    border: 1px solid var(--border-mid);
-    border-radius: 8px;
-    box-shadow: 0 4px 16px rgba(0,0,0,0.12);
-    z-index: 50;
-  }
-
-  .search-result-item {
-    padding: 0.6rem 0.75rem;
-    cursor: pointer;
-    border-bottom: 1px solid var(--border-light);
-    transition: background 0.1s;
-  }
-  .search-result-item:last-child { border-bottom: none; }
-  .search-result-item:hover { background: var(--bg-hover); }
-
-  .search-result-name { font-size: 0.85rem; font-weight: 600; color: var(--text-heading); }
-  .search-result-addr { font-size: 0.72rem; color: var(--text-muted); margin-top: 0.1rem; }
-  .search-result-cat { font-size: 0.65rem; color: var(--text-muted); margin-top: 0.1rem; }
-
-  /* 소스 탭 (카카오/네이버) */
-  .search-source-tabs {
-    display: flex;
-    gap: 0.3rem;
-    padding: 0.35rem 0.35rem 0;
-    border-bottom: 1px solid var(--border-light);
-    background: var(--bg-card);
-    position: sticky;
-    top: 0;
-    z-index: 1;
-  }
-  .search-source-tab {
-    flex: 1;
-    padding: 0.4rem 0.5rem;
-    border: none;
-    background: none;
-    font-size: 0.78rem;
-    font-weight: 500;
-    color: var(--text-muted);
-    cursor: pointer;
-    font-family: inherit;
-    border-bottom: 2px solid transparent;
-  }
-  .search-source-tab.active {
-    color: var(--text-heading);
-    font-weight: 700;
-    border-bottom-color: var(--text-heading);
-  }
-  .src-count {
-    display: inline-block;
-    font-size: 0.7rem;
-    color: var(--text-muted);
-    margin-left: 0.2rem;
-  }
-  .search-empty {
-    padding: 0.85rem;
-    text-align: center;
-    color: var(--text-muted);
-    font-size: 0.8rem;
-  }
-  .search-sentinel {
-    padding: 0.6rem;
-    text-align: center;
-    color: var(--text-muted);
-    font-size: 0.72rem;
-  }
-
-  /* 선택된 식당 카드 */
-  .selected-place {
-    padding: 0.75rem;
-    background: var(--bg-hover);
-    border-radius: 10px;
-    border: 1px solid var(--border);
-    margin-top: 0.5rem;
-  }
-  .selected-place-name { font-size: 0.9rem; font-weight: 600; color: var(--text-heading); }
-  .selected-place-meta { font-size: 0.75rem; color: var(--text-muted); margin-top: 0.15rem; }
-  .selected-place-clear {
-    font-size: 0.72rem;
-    color: var(--text-heading);
-    cursor: pointer;
-    background: none;
-    border: none;
-    padding: 0;
-    margin-top: 0.3rem;
-    font-family: inherit;
-  }
-
-  /* 칩 공통 */
-  .cat-chips, .wait-chips { display: flex; flex-wrap: wrap; gap: 0.3rem; }
-
-  .cat-chip, .wait-chip {
-    padding: 0.3rem 0.65rem;
-    border-radius: 14px;
-    font-size: 0.75rem;
-    border: 1px solid var(--border);
-    background: var(--bg);
-    color: var(--text-sub);
-    cursor: pointer;
-    font-family: inherit;
-    transition: all 0.15s;
-  }
-  .cat-chip:hover, .wait-chip:hover { border-color: var(--border-mid); }
-  .cat-chip.active, .wait-chip.active { background: var(--brand); color: var(--on-brand); border-color: var(--brand); }
-
-  /* 별점 (0.5 단위) */
-  .star-rating { display: inline-flex; gap: 0; align-items: center; }
-  .star-rating-value { font-size: 0.95rem; font-weight: 600; color: var(--text-heading); margin-left: 0.5rem; min-width: 2ch; }
-
-  .star-wrap {
-    position: relative;
-    width: 28px;
-    height: 28px;
-    cursor: pointer;
-  }
-  .star-wrap svg { width: 28px; height: 28px; display: block; }
-  .star-wrap .star-bg { color: var(--border); }
-  .star-wrap .star-half-fill,
-  .star-wrap .star-full-fill { position: absolute; top: 0; left: 0; color: #f59e0b; opacity: 0; pointer-events: none; }
-  .star-wrap.half .star-half-fill { opacity: 1; }
-  .star-wrap.full .star-full-fill { opacity: 1; }
-  .star-wrap.hover-half .star-half-fill { opacity: 0.6; }
-  .star-wrap.hover-full .star-full-fill { opacity: 0.6; }
-  .star-wrap.half .star-bg,
-  .star-wrap.full .star-bg { opacity: 0; }
-
-  /* 세부평점 — 별점 + 인라인 동적 라벨 */
-  .detail-rating-row {
-    margin-bottom: 1rem;
-    padding: 0.6rem 0.7rem;
-    border: 1px solid var(--border);
-    border-radius: 10px;
-    background: var(--bg);
-  }
-  .detail-rating-head {
-    display: flex;
-    align-items: center;
-    gap: 0.75rem;
-  }
-  .detail-rating-label {
-    font-size: 0.85rem;
-    font-weight: 700;
-    color: var(--text-heading);
-    min-width: 3.5rem;
-  }
-  .detail-stars {
-    display: inline-flex;
-    gap: 0.2rem;
-    flex: 1;
-  }
-  .detail-star {
-    width: 26px;
-    height: 26px;
-    padding: 0;
-    border: none;
-    background: none;
-    font-size: 1.35rem;
-    line-height: 1;
-    color: var(--border);
-    cursor: pointer;
-    font-family: inherit;
-    transition: color 0.12s;
-  }
-  /* ★ 글자는 일부 기기 폰트에서 안 보여 SVG로 그린다 (2026-04 피드백) */
-  .detail-star svg { display: block; width: 100%; height: 100%; pointer-events: none; }
-  .detail-star.filled { color: #f59e0b; }
-  .detail-star.preview { color: #fbbf24; opacity: 0.75; }
-  .detail-star:hover { transform: scale(1.08); }
-  .detail-rating-guide {
-    margin-top: 0.4rem;
-    padding-left: calc(3.5rem + 0.75rem);
-    font-size: 0.78rem;
-    min-height: 1.1em;
-    color: var(--text-heading);
-    font-weight: 600;
-  }
-  .detail-rating-guide.is-empty {
-    color: var(--text-muted);
-    font-weight: 400;
-    font-style: italic;
-  }
-  @media (max-width: 480px) {
-    .detail-rating-guide { padding-left: 0; }
-  }
-
-  /* 체크박스 */
-  .check-row { display: flex; align-items: center; gap: 0.4rem; font-size: 0.82rem; color: var(--text-sub); }
-  .check-row input[type="checkbox"] { accent-color: var(--text-heading); }
-
-  /* 재방문 의사 */
-  .revisit-btns { display: flex; gap: 0.4rem; flex-wrap: wrap; }
-  .revisit-btn {
-    flex: 1;
-    min-width: calc(33% - 0.4rem);
-    padding: 0.5rem 0.3rem;
-    border: 1px solid var(--border);
-    border-radius: 10px;
-    font-size: 0.78rem;
-    font-weight: 500;
-    cursor: pointer;
-    font-family: inherit;
-    background: var(--bg);
-    color: var(--text-sub);
-    text-align: center;
-    transition: all 0.15s;
-  }
-  .revisit-btn:hover { border-color: var(--border-mid); }
-  .revisit-btn.active[data-val="5"] { background: var(--brand); color: var(--on-brand); border-color: var(--brand); }
-  .revisit-btn.active[data-val="4"] { background: #2563eb; color: #fff; border-color: #2563eb; }
-  .revisit-btn.active[data-val="3"] { background: #f59e0b; color: #fff; border-color: #f59e0b; }
-  .revisit-btn.active[data-val="2"] { background: #f97316; color: #fff; border-color: #f97316; }
-  .revisit-btn.active[data-val="1"] { background: var(--bg-hover); color: var(--text-muted); border-color: var(--border-mid); }
-
-  /* 버튼 */
-  .step-actions { display: flex; gap: 0.5rem; margin-top: 1.5rem; }
-
-  .btn-next {
-    flex: 1;
-    padding: 0.65rem 1rem;
-    background: var(--brand);
-    color: var(--on-brand);
-    border: none;
-    border-radius: 10px;
-    font-size: 0.88rem;
-    font-weight: 600;
-    cursor: pointer;
-    font-family: inherit;
-    transition: background 0.15s;
-  }
-  .btn-next:hover { opacity: 0.85; }
-  .btn-next:disabled { opacity: 0.5; cursor: not-allowed; }
-
-  .btn-back {
-    padding: 0.65rem 1rem;
-    background: none;
-    color: var(--text-muted);
-    border: 1px solid var(--border);
-    border-radius: 10px;
-    font-size: 0.82rem;
-    font-weight: 500;
-    cursor: pointer;
-    font-family: inherit;
-  }
-
-  /* 완료 */
-  .done-screen { text-align: center; padding: 2rem 0; }
-  .done-icon { font-size: 3rem; margin-bottom: 0.5rem; }
-  .done-title { font-size: 1.2rem; font-weight: 700; color: var(--text-heading); margin-bottom: 0.3rem; }
-  .done-desc { font-size: 0.82rem; color: var(--text-muted); margin-bottom: 1.5rem; }
-  .done-actions { display: flex; flex-direction: column; gap: 0.5rem; max-width: 280px; margin: 0 auto; }
-  .done-actions a, .done-actions button {
-    padding: 0.6rem 1rem;
-    border-radius: 10px;
-    font-size: 0.85rem;
-    font-weight: 600;
-    text-align: center;
-    text-decoration: none;
-    font-family: inherit;
-    cursor: pointer;
-  }
-  .done-btn-primary { background: var(--brand); color: var(--on-brand); border: none; }
-  .done-btn-secondary { background: var(--bg-hover); color: var(--text-sub); border: 1px solid var(--border); }
-
-  .manual-hint { font-size: 0.72rem; color: var(--text-muted); margin-bottom: 0.5rem; }
-
-  .mode-toggle { display: flex; gap: 0; margin-bottom: 1.25rem; border: 1px solid var(--border); border-radius: 10px; overflow: hidden; }
-  .mode-toggle-btn {
-    flex: 1;
-    padding: 0.65rem;
-    border: none;
-    font-size: 0.85rem;
-    font-weight: 600;
-    cursor: pointer;
-    font-family: inherit;
-    background: var(--bg-card);
-    color: var(--text-muted);
-    text-align: center;
-    transition: all 0.15s;
-  }
-  .mode-toggle-btn:first-child { border-right: 1px solid var(--border); }
-  .mode-toggle-btn.active { background: var(--brand); color: var(--on-brand); }
-
-  [hidden] { display: none !important; }
-
-  /* 아코디언 카드 */
-  .accordion-card {
-    background: var(--bg-card);
-    border: 1px solid var(--border);
-    border-radius: 14px;
-    margin-bottom: 0.75rem;
-    overflow: hidden;
-  }
-
-  .accordion-header {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    padding: 1rem 1.15rem;
-    font-size: 0.88rem;
-    font-weight: 700;
-    color: var(--text-heading);
-    cursor: pointer;
-    list-style: none;
-    user-select: none;
-  }
-
-  .accordion-header::-webkit-details-marker { display: none; }
-
-  .accordion-chevron {
-    color: var(--text-muted);
-    transition: transform 0.2s;
-    flex-shrink: 0;
-  }
-
-  .accordion-card[open] > .accordion-header .accordion-chevron {
-    transform: rotate(180deg);
-  }
-
-  .accordion-body {
-    padding: 0 1.15rem 1.15rem;
-  }
-
-  .optional-hint {
-    font-size: 0.72rem;
-    font-weight: 400;
-    color: var(--text-muted);
-  }
-
-  .main-rating-area {
-    text-align: center;
-    padding: 0.5rem 0;
-  }
-
-  .main-rating-hint {
-    display: block;
-    font-size: 0.72rem;
-    color: var(--text-muted);
-    margin-top: 0.3rem;
-  }
-</style>
+</BaseLayout>
 
 <script>
   import {
-    fetchCurrentUser, fetchRoom,
-    createRoomRecord, searchNaverPlaces,
-    RestaurantDuplicateError,
-    showToast,
-    fetchActiveCategories,
+    RestaurantDuplicateError, createRoomRecord, createRoomRestaurant, deleteRoomRestaurant,
+    fetchActiveCategories, fetchCurrentUser, fetchRoom, showToast,
   } from '@/lib/api';
-  import type { AuthUser, RoomDetailResponse, CategoryPublic, RecordRestaurantInput } from '@/lib/api';
-  import { scorePath } from '@/lib/ask-score';
-  import { maybeRequestPushAfterCommit } from '@/lib/push-onboard';
+  import type { RecordRestaurantInput } from '@/lib/api';
+  import type { RoomDetailResponse, RoomRestaurantInfo } from '@repo/types';
   import { trackEvent } from '@/lib/analytics';
+  import { revisitFrom, scorePath } from '@/lib/ask-score';
+  import { hasRegion, splitAddress } from '@/lib/kakao-places';
+  import { today } from '@/lib/pending-rating';
+  import { findOwned, isSamePlace, searchPlaces } from '@/lib/place-search';
+  import { keepSaved } from '@/lib/record-saved';
+  import { findHtml, manualHtml, myRating, resultsHtml, scoreHtml } from '@/lib/record-view';
+  import type { FindState } from '@/lib/record-view';
+  import { findCoords } from '@/lib/restaurant-forms';
+  import { DETAIL_ITEMS, UNKNOWN_DATE } from '@/lib/restaurant-view';
+  import { RV_ICON, esc } from '@/lib/room-view';
+  import { bindStarInputs, starValue } from '@/lib/star-input';
 
-  function initAddPage() {
-    const loadingMsg = document.getElementById('loading-msg');
-    const errorMsg = document.getElementById('error-msg');
-    const content = document.getElementById('add-content');
-    if (!loadingMsg || !errorMsg || !content) return;
+  type View = 'find' | 'manual' | 'score';
+  /** 점수를 남길 가게: 방에 이미 있는 곳(id)이거나 새로 추가할 곳(place) */
+  type Target = { id: string; isWishlist: boolean } | { place: RecordRestaurantInput };
 
-    // 상태 초기화 (중복 실행 시 이전 에러 제거)
-    loadingMsg.hidden = false;
-    errorMsg.hidden = true;
-    errorMsg.textContent = '';
-    content.hidden = true;
-    content.innerHTML = '';
+  const CLOSE_ICON = RV_ICON.back.replace(/<path[^>]*>/, '<path d="M6 6l12 12M18 6L6 18"/>');
+  const FALLBACK_CATEGORIES = ['한식', '중식', '일식', '양식', '고기', '해산물', '분식', '카페', '술집', '기타'];
+  const UNDO_MS = 6000;
+
+  function yesterday(): string {
+    const d = new Date(`${today()}T12:00:00`);
+    d.setDate(d.getDate() - 1);
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+  }
+
+  async function initRecordPage() {
+    if (!document.getElementById('record-page')) return;
+    const byId = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
+    const [back, status, cta, undo] = [byId<HTMLAnchorElement>('rc-back'), byId('rc-status'), byId('rc-cta'), byId('rc-undo')];
+    const submit = cta.querySelector('button')!;
 
     const params = new URLSearchParams(location.search);
-    const roomId = params.get('roomId');
-    const existingRestId = params.get('restaurantId');
-    const existingRestName = params.get('name');
-    const fromWishlist = params.get('fromWishlist') === '1';
+    const roomId = params.get('roomId') ?? '';
+    const existingId = params.get('restaurantId');
+    const wish = params.get('mode') === 'wish';
+    /** 한 곳을 남기고 이어서 온 경우 */
+    const continued = params.get('more') === '1';
+    const roomUrl = `/room?id=${encodeURIComponent(roomId)}`;
+    const detailUrl = (id: string) => `/room/restaurant?roomId=${encodeURIComponent(roomId)}&id=${encodeURIComponent(id)}`;
+    const backUrl = existingId ? detailUrl(existingId) : wish ? `${roomUrl}&tab=wishlist` : roomId ? roomUrl : '/rooms';
+    back.href = backUrl;
+    back.innerHTML = CLOSE_ICON;
 
+    const fail = (message: string, linkHtml: string) => { status.innerHTML = `${esc(message)}<br />${linkHtml}`; };
     if (!roomId) {
-      loadingMsg.hidden = true;
-      errorMsg.textContent = '잘못된 접근입니다.';
-      errorMsg.hidden = false;
+      fail('주소가 잘못됐어요.', '<a href="/rooms">내 방으로 가기</a>');
       return;
     }
 
-    init();
+    let state: FindState;
+    let target: Target | null = null;
+    let targetKey = '';
+    /** 가게마다 쓰던 점수 화면. 뒤로 갔다가 같은 가게를 다시 고르면 이어서 쓴다 */
+    const drafts = new Map<string, HTMLElement>();
+    let saving = false;
+    let categories = FALLBACK_CATEGORIES;
 
-  async function init() {
-    try {
-      const [user, room, categoryList] = await Promise.all([
-        fetchCurrentUser(),
-        fetchRoom(roomId!),
-        fetchActiveCategories(),
-      ]);
-      if (!user) { location.href = '/login'; return; }
-      // 혼자 기록할 수 있는 식당 한도를 채운 방은 새 식당을 추가할 수 없으므로 초대 카드가 있는 방 화면으로 보낸다
-      // (이미 있는 식당에 방문·리뷰를 남기는 경우는 허용)
-      if (room.inviteRequired && !existingRestId) { location.replace(`/room?id=${roomId}`); return; }
-      loadingMsg.hidden = true;
-      content.hidden = false;
-      renderWizard(user, room, categoryList);
-    } catch (err) {
-      console.error('[add] init 실패:', err);
-      loadingMsg.hidden = true;
-      errorMsg.textContent = '페이지를 불러올 수 없습니다.';
-      errorMsg.hidden = false;
+    // ─── 화면 옮기기 ───
+    // 가게를 고르면 같은 페이지 안에서 점수 화면으로 넘어간다. 휴대폰의 뒤로 가기로 찾기 화면에 돌아올 수 있게 기록을 쌓는다
+
+    const stack: View[] = [];
+    let leavingTo = '';
+    const routerIndex = (history.state as { index?: number } | null)?.index ?? 0;
+
+    function show(view: View) {
+      for (const name of ['find', 'manual', 'score'] as const) byId(`rc-${name}`).hidden = name !== view;
+      status.hidden = true;
+      cta.hidden = view === 'find';
+      undo.hidden = true;
+      submit.setAttribute('form', view === 'manual' ? 'rc-manual-form' : 'rc-form');
+      const isFirst = stack.length <= 1;
+      back.innerHTML = isFirst ? CLOSE_ICON : RV_ICON.back;
+      back.setAttribute('aria-label', isFirst ? '닫기' : '뒤로');
+      updateSubmit();
+      window.scrollTo(0, 0);
     }
-  }
 
-  function escapeHtml(s: string) {
-    return s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
-  }
+    function open(view: View) {
+      if (stack.length > 0) {
+        const current = history.state as object | null;
+        // Astro 라우터는 state가 null인 기록으로 돌아오면 손대지 않는다 (room.astro의 openView와 같은 방법)
+        history.replaceState(null, '');
+        history.pushState({ ...current, rcStep: true }, '', location.href);
+      }
+      stack.push(view);
+      show(view);
+    }
 
-  function renderWizard(_user: AuthUser, room: RoomDetailResponse, categoryList: CategoryPublic[]) {
-    // 카카오 SDK가 defer로 로드되므로 아직 없을 수 있음 — 설정만 있으면 true
-    const kakaoMapKey = document.querySelector<HTMLMetaElement>('meta[name="kakao-app-key"]')?.content;
-    const hasKakaoMap = !!kakaoMapKey;
-    const waitOptions = ['없음','~10분','~30분','~1시간','1시간+'];
-    const today = new Date().toISOString().split('T')[0];
+    const onPopState = () => {
+      if (leavingTo) {
+        location.replace(leavingTo);
+        return;
+      }
+      if (history.state !== null || stack.length < 2 || location.pathname !== '/room/add') return;
+      history.replaceState({ index: routerIndex, scrollX: 0, scrollY: 0 }, '');
+      stack.pop();
+      show(stack[stack.length - 1]);
+    };
+    window.addEventListener('popstate', onPopState);
+    document.addEventListener('astro:before-swap', () => window.removeEventListener('popstate', onPopState), { once: true });
 
-    // 완료는 review_created 로 잡힌다. 이 둘의 비율이 기록 폼 이탈률이다
-    trackEvent('record_form_opened', { room_id: room.id, existing_place: !!existingRestId, from_wishlist: fromWishlist });
+    /** 저장한 뒤 방으로 간다. 뒤로 가기를 눌렀을 때 이미 저장한 입력 화면이 다시 나오지 않게 쌓은 기록을 걷는다 */
+    function leave(url: string) {
+      if (stack.length < 2) {
+        location.replace(url);
+        return;
+      }
+      leavingTo = url;
+      history.go(1 - stack.length);
+      setTimeout(() => location.replace(url), 1000);
+    }
 
-    const isExisting = !!existingRestId;
-    let currentStep = isExisting ? 2 : 1;
-    let placeData: Record<string, string> = {};
-    let selectedCategory = '';
-    let selectedWait = '';
-    let mainRating = 0;
-    let wouldRevisit: number | null = null;
-    const detailRatings: Record<string, number> = {};
+    back.addEventListener('click', (e) => {
+      if (stack.length < 2) return;
+      e.preventDefault();
+      history.back();
+    });
 
-    const backUrl = isExisting
-      ? `/room/restaurant?roomId=${roomId}&id=${existingRestId}`
-      : `/room?id=${roomId}`;
-    const backLabel = isExisting && existingRestName
-      ? escapeHtml(decodeURIComponent(existingRestName))
-      : escapeHtml(room.name);
+    // ─── 가게 찾기 ───
 
-    content.innerHTML = `
-      <a href="${backUrl}" class="add-back-link">&larr; ${backLabel}</a>
+    let searchNo = 0;
+    let page = 1;
+    let timer: ReturnType<typeof setTimeout> | undefined;
 
-      <div class="step-indicator" ${isExisting ? 'hidden' : ''}>
-        <div class="step-col">
-          <div class="step-dot active" data-step="1">1</div>
-          <span class="step-label active">식당</span>
-        </div>
-        <div class="step-line"></div>
-        <div class="step-col">
-          <div class="step-dot" data-step="2">2</div>
-          <span class="step-label">리뷰</span>
-        </div>
-      </div>
+    const drawResults = () => { byId('rc-results').innerHTML = resultsHtml(state); };
 
-      <!-- 스텝 1: 식당 -->
-      <div class="step-panel ${isExisting ? '' : 'active'}" id="step-1">
-        <div class="step-title">어디에 다녀왔나요?</div>
-        <div class="step-desc">식당을 검색하거나 직접 입력하세요</div>
+    async function search(nextPage = 1) {
+      const no = ++searchNo;
+      const { query } = state;
+      state.status = 'loading';
+      if (nextPage === 1) Object.assign(state, { found: [], hasMore: false, owned: findOwned(state.room.restaurants, query, []) });
+      drawResults();
+      const result = await searchPlaces(query, nextPage).catch(() => ({ places: [], hasMore: false, failed: true, partial: false }));
+      // 그 사이 검색어를 바꿨으면 늦게 온 결과는 버린다
+      if (no !== searchNo) return;
+      if (result.failed && nextPage > 1) {
+        state.status = 'done';
+        drawResults();
+        showToast('더 불러오지 못했어요. 다시 눌러주세요.', 'info');
+        return;
+      }
+      page = nextPage;
+      const all = [...state.found, ...result.places.filter((p) => !state.found.some((f) => isSamePlace(f, p)))];
+      const owned = findOwned(state.room.restaurants, query, all);
+      Object.assign(state, {
+        owned,
+        found: all.filter((p) => !owned.some((r) => isSamePlace(r, p))),
+        hasMore: result.hasMore,
+        partial: result.partial,
+        status: result.failed && all.length === 0 ? 'failed' : 'done',
+      });
+      drawResults();
+    }
 
-        ${hasKakaoMap ? `
-          <div class="mode-toggle">
-            <button type="button" class="mode-toggle-btn active" data-mode="kakao">식당 검색</button>
-            <button type="button" class="mode-toggle-btn" data-mode="manual">직접 입력</button>
-          </div>
-        ` : ''}
+    function onQuery(query: string) {
+      clearTimeout(timer);
+      searchNo += 1;
+      undo.hidden = true;
+      Object.assign(state, { query, found: [], hasMore: false, partial: false, owned: findOwned(state.room.restaurants, query, []), status: 'loading' });
+      drawResults();
+      if (query) timer = setTimeout(() => search(), 300);
+    }
 
-        <div id="kakao-area" ${!hasKakaoMap ? 'hidden' : ''}>
-          <div class="form-group search-wrap">
-            <input type="text" class="form-input" id="place-search" placeholder="식당 이름으로 검색" autocomplete="off" />
-            <div class="search-results" id="search-results" hidden>
-              <div class="search-source-tabs" id="add-source-tabs" hidden>
-                <button type="button" class="search-source-tab active" data-source="kakao">카카오 <span class="src-count" id="add-kakao-count">0</span></button>
-                <button type="button" class="search-source-tab" data-source="naver">네이버 <span class="src-count" id="add-naver-count">0</span></button>
-              </div>
-              <div id="add-result-list"></div>
-            </div>
-          </div>
-          <div id="selected-place" hidden></div>
-        </div>
-
-        <div id="manual-area" ${hasKakaoMap ? 'hidden' : ''}>
-          <p class="manual-hint">도로명/지번 주소를 정확히 입력하면 지도에 표시됩니다.</p>
-          <div class="form-group">
-            <input type="text" class="form-input" id="manual-name" placeholder="식당 이름" />
-          </div>
-          <div class="form-group">
-            <input type="text" class="form-input" id="manual-address" placeholder="주소 (예: 서울특별시 강남구 역삼동 123)" />
-          </div>
-          <div class="form-group">
-            <label class="form-label">카테고리</label>
-            <div class="cat-chips" id="manual-cat-chips">
-              ${categoryList.map((c) => `<button type="button" class="cat-chip" data-cat="${escapeHtml(c.name)}">${c.emoji ? escapeHtml(c.emoji) + ' ' : ''}${escapeHtml(c.name)}</button>`).join('')}
-              <button type="button" class="cat-chip" data-cat="__custom__">직접 입력</button>
-            </div>
-            <input type="text" class="form-input" id="manual-cat-custom" placeholder="직접 입력 (예: 패스트푸드)" hidden style="margin-top:0.4rem" />
-          </div>
-        </div>
-
-        <div class="step-actions">
-          <button type="button" class="btn-next" id="btn-step1-next" disabled>다음: 리뷰 작성</button>
-        </div>
-      </div>
-
-      <!-- 스텝 2: 리뷰 (방문 정보 포함) -->
-      <div class="step-panel ${isExisting ? 'active' : ''}" id="step-2">
-        <div class="step-title">어땠나요?</div>
-        <div class="step-desc">총점만 남기면 끝나요. 나머지는 원할 때만 채우세요.</div>
-
-        <details class="accordion-card" open>
-          <summary class="accordion-header">
-            <span>⭐ 총점</span>
-            <svg class="accordion-chevron" width="16" height="16" viewBox="0 0 16 16" fill="none"><path d="M4 6l4 4 4-4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
-          </summary>
-          <div class="accordion-body">
-            <div class="main-rating-area">
-              <div class="star-rating" id="main-stars">
-                ${[1,2,3,4,5].map((n) => `<span class="star-wrap" data-star="${n}"><svg class="star-bg" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87L18.18 22 12 18.27 5.82 22 7 14.14l-5-4.87 6.91-1.01L12 2z"/></svg><svg class="star-half-fill" viewBox="0 0 24 24" fill="currentColor"><defs><clipPath id="half-clip"><rect x="0" y="0" width="12" height="24"/></clipPath></defs><path d="M12 2l3.09 6.26L22 9.27l-5 4.87L18.18 22 12 18.27 5.82 22 7 14.14l-5-4.87 6.91-1.01L12 2z" clip-path="url(#half-clip)"/></svg><svg class="star-full-fill" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87L18.18 22 12 18.27 5.82 22 7 14.14l-5-4.87 6.91-1.01L12 2z"/></svg></span>`).join('')}
-                <span class="star-rating-value" id="main-stars-value"></span>
-              </div>
-              <span class="main-rating-hint">별을 눌러 평가하세요</span>
-            </div>
-          </div>
-        </details>
-
-        <details class="accordion-card">
-          <summary class="accordion-header">
-            <span>방문일·웨이팅 <span class="optional-hint">(기본: 오늘)</span></span>
-            <svg class="accordion-chevron" width="16" height="16" viewBox="0 0 16 16" fill="none"><path d="M4 6l4 4 4-4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
-          </summary>
-          <div class="accordion-body">
-            <div class="form-group">
-              <label class="form-label">방문일</label>
-              <input type="date" class="form-input" id="visit-date" value="${today}" max="${today}" />
-              <label class="check-row" style="margin-top:0.4rem">
-                <input type="checkbox" id="visit-date-unknown" /> 날짜 모름
-              </label>
-            </div>
-            <div class="form-group">
-              <label class="form-label">웨이팅</label>
-              <div class="wait-chips" id="wait-chips">
-                ${waitOptions.map((w) => `<button type="button" class="wait-chip" data-wait="${w}">${w}</button>`).join('')}
-              </div>
-            </div>
-          </div>
-        </details>
-
-        <details class="accordion-card">
-          <summary class="accordion-header">
-            <span>리뷰 및 메모 <span class="optional-hint">(선택)</span></span>
-            <svg class="accordion-chevron" width="16" height="16" viewBox="0 0 16 16" fill="none"><path d="M4 6l4 4 4-4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
-          </summary>
-          <div class="accordion-body">
-            <textarea class="form-textarea" id="review-content" placeholder="맛은 어땠나요? 함께 간 사람, 주문한 메뉴 등 자유롭게 적어주세요." maxlength="500"></textarea>
-          </div>
-        </details>
-
-        <details class="accordion-card">
-          <summary class="accordion-header">
-            <span>세부 평점 <span class="optional-hint">(선택)</span></span>
-            <svg class="accordion-chevron" width="16" height="16" viewBox="0 0 16 16" fill="none"><path d="M4 6l4 4 4-4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
-          </summary>
-          <div class="accordion-body">
-            <div id="detail-ratings">
-              ${([
-                ['taste','맛',['남겼다','억지로 먹었다','다 먹었다','한 그릇 더 먹고 싶었다','먹는 내내 감탄했다']],
-                ['value','가성비',['돈 줘도 안 먹는다','좀 비싸다','적당하다','가격 대비 만족','사장님 남는 거 맞아요?']],
-                ['service','서비스',['손님이 죄인인 줄','좀 불친절','보통','친절하다','사장님이 내 팬인가보다']],
-                ['cleanliness','청결',['나오면 안 될 게 나왔다','좀 지저분','보통','깨끗하다','수술실인가?']],
-                ['accessibility','접근성',['등산인가 식사인가','한참 헤맸다','무난하게 도착','찾기 쉬움','눈 감고도 감']],
-              ] as [string, string, string[]][]).map(([key, label, guides]) => `
-                <div class="detail-rating-row" data-key="${key}" data-value="0" data-guides='${JSON.stringify(guides)}'>
-                  <div class="detail-rating-head">
-                    <span class="detail-rating-label">${label}</span>
-                    <div class="detail-stars" data-key="${key}">
-                      ${[1,2,3,4,5].map(n => `<button type="button" class="detail-star" data-val="${n}" aria-label="${n}점"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87L18.18 22 12 18.27 5.82 22 7 14.14l-5-4.87 6.91-1.01L12 2z"/></svg></button>`).join('')}
-                    </div>
-                  </div>
-                  <div class="detail-rating-guide is-empty" data-key="${key}">별을 눌러 평가해주세요 · 같은 별 재클릭 시 취소</div>
-                </div>
-              `).join('')}
-            </div>
-          </div>
-        </details>
-
-        <details class="accordion-card">
-          <summary class="accordion-header">
-            <span>재방문 의사 <span class="optional-hint">(선택)</span></span>
-            <svg class="accordion-chevron" width="16" height="16" viewBox="0 0 16 16" fill="none"><path d="M4 6l4 4 4-4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
-          </summary>
-          <div class="accordion-body">
-            <div class="revisit-btns" id="revisit-btns">
-              <button type="button" class="revisit-btn" data-val="5">꼭 다시 갈 거예요</button>
-              <button type="button" class="revisit-btn" data-val="4">또 가고 싶어요</button>
-              <button type="button" class="revisit-btn" data-val="3">가까우면 갈만해요</button>
-              <button type="button" class="revisit-btn" data-val="2">사주면 갈게요</button>
-              <button type="button" class="revisit-btn" data-val="1">안 갈 것 같아요</button>
-            </div>
-          </div>
-        </details>
-
-        <div class="step-actions">
-          ${isExisting ? '' : '<button type="button" class="btn-back" id="btn-step2-back">이전</button>'}
-          <button type="button" class="btn-next" id="btn-submit">등록 완료</button>
-        </div>
-      </div>
-
-      <!-- 완료 -->
-      <div class="step-panel" id="step-done">
-        <div class="done-screen">
-          <div class="done-icon">🎉</div>
-          <div class="done-title">등록 완료!</div>
-          <div class="done-desc">식당, 방문, 리뷰가 모두 저장되었습니다.</div>
-          <div class="done-actions">
-            <a href="/rooms" class="done-btn-primary" id="done-ask">같이 먹은 사람에게 점수 물어보기</a>
-            <a href="${isExisting ? `/room/restaurant?roomId=${roomId}&id=${existingRestId}` : `/room?id=${roomId}`}" class="done-btn-secondary">${isExisting ? '식당으로 돌아가기' : '방으로 돌아가기'}</a>
-            <button type="button" class="done-btn-secondary" id="btn-add-more">하나 더 등록하기</button>
-          </div>
-        </div>
-      </div>
-    `;
-
-    // ── 카카오 지오코딩 (주소 → 좌표) ──
-    function geocodeAddress(address: string): Promise<{ lat: number; lng: number } | null> {
-      return new Promise((resolve) => {
-        const kakao = (window as Record<string, unknown>).kakao as Record<string, unknown> | undefined;
-        if (!kakao || !kakao.maps) { resolve(null); return; }
-        const maps = kakao.maps as Record<string, unknown>;
-        const services = maps.services as Record<string, unknown> | undefined;
-        if (!services) { resolve(null); return; }
-        const Geocoder = services.Geocoder as new () => { addressSearch: (addr: string, cb: (res: Array<{ x: string; y: string }>, status: string) => void) => void };
-        const StatusOK = (services.Status as Record<string, string>).OK;
-        const geocoder = new Geocoder();
-        geocoder.addressSearch(address, (result, status) => {
-          if (status === StatusOK && result[0]) {
-            resolve({ lat: Number(result[0].y), lng: Number(result[0].x) });
-          } else {
-            resolve(null);
-          }
-        });
+    function pickOwned(id: string) {
+      const place = state.room.restaurants.find((r) => r.id === id);
+      if (!place) return;
+      if (wish) {
+        location.href = detailUrl(id);
+        return;
+      }
+      // 다른 사람이 이미 남긴 방문이면 새 방문을 만들지 않고 그 방문에 내 점수를 더한다 (방 목록에서 누를 때와 같다)
+      if (!place.isWishlist && !place.hasMyReview && place.latestVisitId) {
+        location.href = scorePath(roomId, place.latestVisitId);
+        return;
+      }
+      openScore({ id, isWishlist: place.isWishlist }, {
+        name: place.name,
+        sub: [place.neighborhood || place.city, place.category].filter(Boolean).join(' · '),
+        before: place.isWishlist ? null : myRating(place, state.myId),
       });
     }
 
-    // ── 스텝 네비게이션 ──
+    async function pickFound(place: RecordRestaurantInput) {
+      if (wish) await addWish(place);
+      else openScore({ place }, { name: place.name, sub: `${place.category} · ${place.address}`, before: null });
+    }
+
+    // ─── 가고 싶은 곳에 담기 ───
+
+    let undoTimer: ReturnType<typeof setTimeout> | undefined;
+
+    async function addWish(place: RecordRestaurantInput): Promise<boolean> {
+      if (saving || state.added.has(place)) return false;
+      saving = true;
+      updateSubmit();
+      try {
+        const saved = await createRoomRestaurant(roomId, {
+          ...(await withCoords(place)), isClosed: false, isWishlist: true,
+        } as Parameters<typeof createRoomRestaurant>[1]);
+        state.added.add(place);
+        // 이어서 다른 말로 찾아도 이미 담은 곳으로 보이게 한다
+        state.room.restaurants.unshift({ ...saved, isWishlist: true, addedBy: { id: state.myId, nickname: '' }, avgRating: null } as RoomRestaurantInfo);
+        undo.hidden = false;
+        clearTimeout(undoTimer);
+        undoTimer = setTimeout(() => { undo.hidden = true; }, UNDO_MS);
+        undo.querySelector('button')!.onclick = () => removeWish(place, saved.id);
+        return true;
+      } catch (err) {
+        showToast(err instanceof Error ? err.message : '담지 못했어요. 다시 시도해 주세요.', err instanceof RestaurantDuplicateError ? 'info' : 'error');
+        return false;
+      } finally {
+        saving = false;
+        updateSubmit();
+        drawResults();
+      }
+    }
+
+    async function removeWish(place: RecordRestaurantInput, id: string) {
+      undo.hidden = true;
+      try {
+        await deleteRoomRestaurant(roomId, id);
+        state.added.delete(place);
+        state.room.restaurants = state.room.restaurants.filter((r) => r.id !== id);
+        drawResults();
+      } catch (err) {
+        showToast(err instanceof Error ? err.message : '되돌리지 못했어요. 다시 시도해 주세요.');
+      }
+    }
+
+    /** 네이버 결과와 직접 적은 곳은 좌표가 없어서 주소로 찾는다. 못 찾아도 저장은 한다 */
+    async function withCoords(place: RecordRestaurantInput): Promise<RecordRestaurantInput> {
+      if (place.latitude && place.longitude) return place;
+      const coords = await findCoords(place.address);
+      return coords ? { ...place, latitude: coords.lat, longitude: coords.lng } : place;
+    }
+
+    // ─── 직접 적기 ───
+
+    let manualQuery: string | null = null;
+
+    function openManual() {
+      const el = byId('rc-manual');
+      if (manualQuery === state.query) {
+        open('manual');
+        return;
+      }
+      manualQuery = state.query;
+      el.innerHTML = manualHtml(state.query, categories);
+      el.querySelector('form')!.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const data = new FormData(e.target as HTMLFormElement);
+        const name = String(data.get('name') ?? '').trim();
+        const address = String(data.get('address') ?? '').trim();
+        if (!name) { showToast('가게 이름을 적어주세요.', 'info'); return; }
+        if (!hasRegion(address)) { showToast('주소를 "서울 마포구"처럼 구까지 적어주세요.', 'info'); return; }
+        const place = { name, address, ...splitAddress(address), category: String(data.get('category') ?? '기타') };
+        if (!wish) { await pickFound(place); return; }
+        if (await addWish(place)) {
+          manualQuery = null;
+          history.back();
+          // 찾기 화면으로 돌아가면 숨겨지므로 다시 보여준다
+          window.addEventListener('popstate', () => { undo.hidden = false; }, { once: true });
+        }
+      });
+      open('manual');
+    }
+
+    // ─── 점수 ───
+
+    function openScore(next: Target, info: Parameters<typeof scoreHtml>[0]) {
+      const key = JSON.stringify(next);
+      target = next;
+      targetKey = key;
+      let draft = drafts.get(key);
+      if (!draft) {
+        draft = document.createElement('div');
+        draft.innerHTML = scoreHtml(info, today(), !continued);
+        drafts.set(key, draft);
+      }
+      const isNew = !draft.dataset.bound;
+      byId('rc-score').replaceChildren(draft);
+      if (isNew) {
+        draft.dataset.bound = '1';
+        bindForm(draft.querySelector('form')!);
+      }
+      open('score');
+    }
+
+    function bindForm(form: HTMLFormElement) {
+      const dateInput = form.querySelector<HTMLInputElement>('[name="date"]')!;
+      const countOf = (fold: string, count: number) => {
+        form.querySelector(`[data-fold="${fold}"] summary small`)!.textContent = count ? `${count}개 남겼어요` : '';
+      };
+      const refresh = () => {
+        const data = new FormData(form);
+        const when = data.get('when');
+        dateInput.hidden = when !== 'pick';
+        const hint = document.getElementById('rc-no-date');
+        if (hint) hint.hidden = when !== null;
+        countOf('detail', DETAIL_ITEMS.filter(({ key }) => starValue(form, key) > 0).length);
+        countOf('more', ['revisit', 'wait', 'menu'].filter((name) => String(data.get(name) ?? '').trim()).length);
+        updateSubmit();
+      };
+      form.addEventListener('starchange', refresh);
+      form.addEventListener('input', refresh);
+      // 안 골라도 되는 것은 다시 누르면 지워진다
+      let picked: HTMLInputElement | null = null;
+      const optional = (e: Event) => {
+        const input = (e.target as HTMLElement).closest('.rd-chip')?.querySelector('input');
+        return input && ['revisit', 'wait'].includes(input.name) ? input : null;
+      };
+      form.addEventListener('pointerdown', (e) => {
+        const input = optional(e);
+        picked = input?.checked ? input : null;
+      });
+      form.addEventListener('click', (e) => {
+        const input = optional(e);
+        if (!input || input !== picked || e.target !== input) return;
+        input.checked = false;
+        picked = null;
+        refresh();
+      });
+      form.addEventListener('change', () => { if (!dateInput.hidden && !dateInput.value) dateInput.focus(); });
+      form.addEventListener('submit', (e) => { e.preventDefault(); save(form); });
+      bindStarInputs(form);
+      refresh();
+    }
+
+    function updateSubmit() {
+      const view = stack[stack.length - 1];
+      const form = document.getElementById('rc-form');
+      submit.disabled = saving || (view === 'score' && (!form || starValue(form, 'rating') === 0));
+      submit.textContent = saving ? '저장하는 중' : view === 'manual' ? (wish ? '담기' : '다음') : '저장';
+    }
+
     let sentKey = '';
     let requestId: string | undefined;
 
-    function goToStep(step: number) {
-      currentStep = step;
-      document.getElementById('step-1')!.classList.toggle('active', step === 1);
-      document.getElementById('step-2')!.classList.toggle('active', step === 2);
-      document.getElementById('step-done')!.classList.toggle('active', step === 3);
+    async function save(form: HTMLFormElement) {
+      const rating = starValue(form, 'rating');
+      if (saving || !rating || !target) return;
+      const data = new FormData(form);
+      const when = String(data.get('when') ?? 'unknown');
+      if (when === 'pick' && !data.get('date')) { showToast('날짜를 골라주세요.', 'info'); return; }
+      if (when === 'pick' && String(data.get('date')) > today()) { showToast('오늘까지의 날짜를 골라주세요.', 'info'); return; }
+      const dates: Record<string, string> = { today: today(), yesterday: yesterday(), pick: String(data.get('date') ?? '') };
 
-      const dots = content.querySelectorAll<HTMLElement>('.step-dot');
-      const lines = content.querySelectorAll<HTMLElement>('.step-line');
-
-      dots.forEach((dot, i) => {
-        const s = i + 1;
-        dot.classList.remove('active', 'done');
-        if (s < step) dot.classList.add('done');
-        else if (s === step && step <= 2) dot.classList.add('active');
-        else if (step === 3) dot.classList.add('done');
-        dot.textContent = s < step || step === 3 ? '✓' : String(s);
-      });
-      lines.forEach((line) => { line.classList.toggle('done', step >= 2); });
-
-      const labels = content.querySelectorAll<HTMLElement>('.step-label');
-      labels.forEach((label, i) => {
-        const s = i + 1;
-        label.classList.remove('active', 'done');
-        if (s < step || step === 3) label.classList.add('done');
-        else if (s === step) label.classList.add('active');
-      });
-
-      window.scrollTo({ top: 0, behavior: 'smooth' });
-
-      // 코치마크는 2026-11에 제거했다 (오버레이가 너무 많아 첫 사용 흐름을 끊었다. 빈 상태 CTA·펄스가 같은 역할을 한다)
-    }
-
-    // ── 스텝 1: 식당 검색 ──
-    const nextBtn1 = document.getElementById('btn-step1-next') as HTMLButtonElement;
-
-    function updateStep1Btn() {
-      const hasPlace = !!placeData.name;
-      const hasManual = !!(document.getElementById('manual-name') as HTMLInputElement)?.value.trim()
-        && !!(document.getElementById('manual-address') as HTMLInputElement)?.value.trim()
-        && !!selectedCategory;
-      const kakaoArea = document.getElementById('kakao-area');
-      const isKakao = kakaoArea && !kakaoArea.hidden;
-      nextBtn1.disabled = isKakao ? !hasPlace : !hasManual;
-    }
-
-    // 모드 토글
-    for (const btn of content.querySelectorAll<HTMLButtonElement>('.mode-toggle-btn')) {
-      btn.addEventListener('click', () => {
-        const mode = btn.dataset.mode!;
-        content.querySelectorAll('.mode-toggle-btn').forEach((b) => b.classList.remove('active'));
-        btn.classList.add('active');
-        document.getElementById('kakao-area')!.hidden = mode === 'manual';
-        document.getElementById('manual-area')!.hidden = mode === 'kakao';
-        updateStep1Btn();
-      });
-    }
-
-    // 카카오 + 네이버 검색 (탭 전환)
-    if (hasKakaoMap) {
-      const searchInput = document.getElementById('place-search') as HTMLInputElement;
-      const resultsDiv = document.getElementById('search-results')!;
-      const sourceTabs = document.getElementById('add-source-tabs')!;
-      const resultList = document.getElementById('add-result-list')!;
-      const kakaoCountEl = document.getElementById('add-kakao-count')!;
-      const naverCountEl = document.getElementById('add-naver-count')!;
-      let timer: ReturnType<typeof setTimeout>;
-      let kakaoLoaded = false;
-
-      type UnifiedPlace = {
-        source: 'kakao' | 'naver';
-        name: string;
-        address: string;
-        category: string;
-        lat: string;
-        lng: string;
-      };
-      let kakaoResults: UnifiedPlace[] = [];
-      let naverResults: UnifiedPlace[] = [];
-      let activeSource: 'kakao' | 'naver' = 'kakao';
-
-      const pMap: Record<string, string> = {
-        '서울': '서울특별시', '부산': '부산광역시', '대구': '대구광역시',
-        '인천': '인천광역시', '광주': '광주광역시', '대전': '대전광역시',
-        '울산': '울산광역시', '세종': '세종특별자치시', '경기': '경기도',
-        '강원': '강원특별자치도', '충북': '충청북도', '충남': '충청남도',
-        '전북': '전북특별자치도', '전남': '전라남도', '경북': '경상북도',
-        '경남': '경상남도', '제주': '제주특별자치도',
-      };
-
-      function loadMaps(): Promise<void> {
-        if (kakaoLoaded) return Promise.resolve();
-        return new Promise((resolve) => {
-          function tryLoad() {
-            const k = (window as Record<string, unknown>).kakao as Record<string, unknown> | undefined;
-            if (!k || !k.maps) { setTimeout(tryLoad, 100); return; }
-            const m = k.maps as Record<string, unknown>;
-            (m.load as (cb: () => void) => void)(() => { kakaoLoaded = true; resolve(); });
-          }
-          tryLoad();
-        });
-      }
-
-      function selectPlace(p: UnifiedPlace) {
-        const parts = p.address.split(' ').filter(Boolean);
-        placeData = {
-          name: p.name,
-          address: p.address,
-          lat: p.lat,
-          lng: p.lng,
-          category: p.category || '음식점',
-          province: pMap[parts[0]] || parts[0] || '',
-          city: parts[1] || '',
-          neighborhood: parts[2] || '',
-        };
-
-        const selectedDiv = document.getElementById('selected-place')!;
-        selectedDiv.innerHTML = `
-          <div class="selected-place">
-            <div class="selected-place-name">${escapeHtml(placeData.name)}</div>
-            <div class="selected-place-meta">${escapeHtml(placeData.address)} · ${escapeHtml(placeData.category)}</div>
-            <button type="button" class="selected-place-clear" id="clear-place">다시 검색</button>
-          </div>`;
-        selectedDiv.hidden = false;
-        resultsDiv.hidden = true;
-        searchInput.value = '';
-        searchInput.hidden = true;
-        updateStep1Btn();
-
-        document.getElementById('clear-place')!.addEventListener('click', () => {
-          placeData = {};
-          selectedDiv.hidden = true;
-          searchInput.hidden = false;
-          searchInput.focus();
-          updateStep1Btn();
-        });
-      }
-
-      let kakaoPage = 1;
-      let kakaoHasMore = false;
-      let naverStart = 1;
-      let naverHasMore = false;
-      let currentQuery = '';
-      let loadingMore = false;
-      let sentinelIO: IntersectionObserver | null = null;
-
-      async function kakaoSearch(q: string, page: number): Promise<{ items: UnifiedPlace[]; hasMore: boolean }> {
-        const k = (window as Record<string, unknown>).kakao as Record<string, unknown> | undefined;
-        const m = k?.maps as Record<string, unknown> | undefined;
-        if (!m) return { items: [], hasMore: false };
-        return new Promise((resolve) => {
-          const svc = m.services as Record<string, new () => Record<string, unknown>>;
-          const places = new svc.Places();
-          (places.keywordSearch as (...args: unknown[]) => unknown)(q, (data: Array<Record<string, string>>, status: string, pagination: { hasNextPage?: boolean }) => {
-            const OK = ((m.services as Record<string, Record<string, string>>).Status as Record<string, string>).OK;
-            if (status !== OK || !data) { resolve({ items: [], hasMore: false }); return; }
-            const items = data.map((p) => {
-              const catParts = (p.category_name || '').split(' > ');
-              const lastCat = catParts[catParts.length - 1] || '';
-              return {
-                source: 'kakao' as const,
-                name: p.place_name,
-                address: p.address_name,
-                category: (lastCat && lastCat !== '음식점') ? lastCat : '음식점',
-                lat: p.y,
-                lng: p.x,
-              };
-            });
-            resolve({ items, hasMore: !!pagination?.hasNextPage });
-          }, { page, category_group_code: 'FD6' });
-        });
-      }
-
-      async function naverSearchPage(q: string, start: number): Promise<{ items: UnifiedPlace[]; hasMore: boolean }> {
-        const { items: rawItems, hasMore } = await searchNaverPlaces(q, start);
-        const converted: UnifiedPlace[] = await Promise.all(rawItems.map(async (item) => {
-          const fullAddr = item.roadAddress || item.address;
-          const coords = await geocodeAddress(fullAddr).catch(() => null);
-          return {
-            source: 'naver' as const,
-            name: item.name,
-            address: fullAddr,
-            category: (item.category.split('>').pop() || '기타').trim(),
-            lat: coords ? String(coords.lat) : '',
-            lng: coords ? String(coords.lng) : '',
-          };
-        }));
-        return { items: converted, hasMore };
-      }
-
-      function renderActiveList() {
-        sentinelIO?.disconnect();
-        sentinelIO = null;
-        const list = activeSource === 'kakao' ? kakaoResults : naverResults;
-        const hasMore = activeSource === 'kakao' ? kakaoHasMore : naverHasMore;
-        if (list.length === 0) {
-          resultList.innerHTML = `<div class="search-empty">${activeSource === 'kakao' ? '카카오' : '네이버'} 검색 결과가 없습니다.</div>`;
-          return;
-        }
-        const itemsHtml = list.map((p, i) =>
-          `<div class="search-result-item" data-idx="${i}">
-            <div class="search-result-name">${escapeHtml(p.name)}</div>
-            <div class="search-result-addr">${escapeHtml(p.address)}</div>
-            ${p.category ? `<div class="search-result-cat">${escapeHtml(p.category)}</div>` : ''}
-          </div>`,
-        ).join('');
-        const sentinelHtml = hasMore ? '<div class="search-sentinel">더 불러오는 중...</div>' : '';
-        resultList.innerHTML = itemsHtml + sentinelHtml;
-
-        for (const item of resultList.querySelectorAll<HTMLElement>('.search-result-item')) {
-          item.addEventListener('click', () => {
-            const idx = Number(item.dataset.idx);
-            const p = (activeSource === 'kakao' ? kakaoResults : naverResults)[idx];
-            if (p) selectPlace(p);
-          });
-        }
-
-        const sentinel = resultList.querySelector<HTMLElement>('.search-sentinel');
-        if (sentinel) {
-          sentinelIO = new IntersectionObserver((entries) => {
-            if (entries[0].isIntersecting) loadMore();
-          }, { root: resultsDiv, rootMargin: '50px' });
-          sentinelIO.observe(sentinel);
-        }
-      }
-
-      async function loadMore() {
-        if (loadingMore || !currentQuery) return;
-        const hasMore = activeSource === 'kakao' ? kakaoHasMore : naverHasMore;
-        if (!hasMore) return;
-        loadingMore = true;
-        if (activeSource === 'kakao') {
-          kakaoPage++;
-          const { items, hasMore: more } = await kakaoSearch(currentQuery, kakaoPage);
-          kakaoResults = kakaoResults.concat(items);
-          kakaoHasMore = more;
-          kakaoCountEl.textContent = String(kakaoResults.length);
-        } else {
-          naverStart += 5;
-          const { items, hasMore: more } = await naverSearchPage(currentQuery, naverStart);
-          naverResults = naverResults.concat(items);
-          naverHasMore = more;
-          naverCountEl.textContent = String(naverResults.length);
-        }
-        loadingMore = false;
-        renderActiveList();
-      }
-
-      for (const tabBtn of sourceTabs.querySelectorAll<HTMLButtonElement>('.search-source-tab')) {
-        tabBtn.addEventListener('click', () => {
-          activeSource = (tabBtn.dataset.source as 'kakao' | 'naver') || 'kakao';
-          for (const b of sourceTabs.querySelectorAll('.search-source-tab')) b.classList.remove('active');
-          tabBtn.classList.add('active');
-          renderActiveList();
-        });
-      }
-
-      searchInput.addEventListener('input', () => {
-        clearTimeout(timer);
-        const kw = searchInput.value.trim();
-        if (kw.length < 2) { resultsDiv.hidden = true; return; }
-        timer = setTimeout(async () => {
-          currentQuery = kw;
-          kakaoResults = []; kakaoPage = 1; kakaoHasMore = false;
-          naverResults = []; naverStart = 1; naverHasMore = false;
-
-          resultsDiv.hidden = false;
-          sourceTabs.hidden = false;
-          resultList.innerHTML = '<div class="search-empty">검색 중...</div>';
-
-          try { await loadMaps(); } catch { /* ignore */ }
-
-          const [kRes, nRes] = await Promise.all([
-            kakaoSearch(kw, 1),
-            naverSearchPage(kw, 1).catch(() => ({ items: [] as UnifiedPlace[], hasMore: false })),
-          ]);
-          kakaoResults = kRes.items; kakaoHasMore = kRes.hasMore;
-          naverResults = nRes.items; naverHasMore = nRes.hasMore;
-          kakaoCountEl.textContent = String(kakaoResults.length);
-          naverCountEl.textContent = String(naverResults.length);
-
-          activeSource = (kakaoResults.length === 0 && naverResults.length > 0) ? 'naver' : 'kakao';
-          for (const b of sourceTabs.querySelectorAll('.search-source-tab')) {
-            b.classList.toggle('active', (b as HTMLElement).dataset.source === activeSource);
-          }
-          renderActiveList();
-        }, 300);
-      });
-
-      document.addEventListener('click', (e) => {
-        if (!(e.target as HTMLElement).closest('.search-wrap')) resultsDiv.hidden = true;
-      });
-    }
-
-    // 직접 입력 카테고리
-    for (const chip of content.querySelectorAll<HTMLButtonElement>('#manual-cat-chips .cat-chip')) {
-      chip.addEventListener('click', () => {
-        content.querySelectorAll('#manual-cat-chips .cat-chip').forEach((c) => c.classList.remove('active'));
-        chip.classList.add('active');
-        const val = chip.dataset.cat!;
-        const customInput = document.getElementById('manual-cat-custom') as HTMLInputElement;
-        if (val === '__custom__') {
-          customInput.hidden = false;
-          customInput.focus();
-          selectedCategory = customInput.value.trim();
-        } else {
-          customInput.hidden = true;
-          customInput.value = '';
-          selectedCategory = val;
-        }
-        updateStep1Btn();
-      });
-    }
-    (document.getElementById('manual-cat-custom') as HTMLInputElement)?.addEventListener('input', (e) => {
-      selectedCategory = (e.target as HTMLInputElement).value.trim();
-      updateStep1Btn();
-    });
-    document.getElementById('manual-name')?.addEventListener('input', updateStep1Btn);
-    document.getElementById('manual-address')?.addEventListener('input', updateStep1Btn);
-
-    nextBtn1.addEventListener('click', () => goToStep(2));
-
-    // ── 스텝 2: 리뷰 + 방문 ──
-    const dateUnknown = document.getElementById('visit-date-unknown') as HTMLInputElement;
-    const dateInput = document.getElementById('visit-date') as HTMLInputElement;
-    dateUnknown.addEventListener('change', () => { dateInput.disabled = dateUnknown.checked; });
-
-    for (const chip of content.querySelectorAll<HTMLButtonElement>('#wait-chips .wait-chip')) {
-      chip.addEventListener('click', () => {
-        const wasActive = chip.classList.contains('active');
-        content.querySelectorAll('#wait-chips .wait-chip').forEach((c) => c.classList.remove('active'));
-        if (!wasActive) { chip.classList.add('active'); selectedWait = chip.dataset.wait!; }
-        else selectedWait = '';
-      });
-    }
-
-    // 별점 (0.5 단위 호버 + 클릭)
-    const mainStarWraps = content.querySelectorAll<HTMLElement>('#main-stars .star-wrap');
-    const mainStarsValue = content.querySelector<HTMLElement>('#main-stars-value');
-
-    function updateStarDisplay(wraps: NodeListOf<HTMLElement>, rating: number) {
-      wraps.forEach((w) => {
-        const star = Number(w.dataset.star);
-        w.classList.remove('half', 'full', 'hover-half', 'hover-full');
-        if (rating >= star) w.classList.add('full');
-        else if (rating >= star - 0.5) w.classList.add('half');
-      });
-    }
-
-    for (const wrap of mainStarWraps) {
-      wrap.addEventListener('click', (e) => {
-        const star = Number(wrap.dataset.star);
-        const rect = wrap.getBoundingClientRect();
-        const isLeft = (e as MouseEvent).clientX < rect.left + rect.width / 2;
-        const clickedVal = isLeft ? star - 0.5 : star;
-        mainRating = (mainRating === clickedVal) ? 0 : clickedVal;
-        updateStarDisplay(mainStarWraps, mainRating);
-        if (mainStarsValue) mainStarsValue.textContent = mainRating ? String(mainRating) : '';
-      });
-      wrap.addEventListener('mousemove', (e) => {
-        mainStarWraps.forEach((w) => w.classList.remove('hover-half', 'hover-full'));
-        const star = Number(wrap.dataset.star);
-        const rect = wrap.getBoundingClientRect();
-        const isLeft = (e as MouseEvent).clientX < rect.left + rect.width / 2;
-        const hoverVal = isLeft ? star - 0.5 : star;
-        mainStarWraps.forEach((w) => {
-          const s = Number(w.dataset.star);
-          if (hoverVal >= s) w.classList.add('hover-full');
-          else if (hoverVal >= s - 0.5) w.classList.add('hover-half');
-        });
-      });
-      wrap.addEventListener('mouseleave', () => {
-        mainStarWraps.forEach((w) => w.classList.remove('hover-half', 'hover-full'));
-      });
-    }
-
-    for (const row of content.querySelectorAll<HTMLElement>('.detail-rating-row')) {
-      const key = row.dataset.key || '';
-      const guides: string[] = (() => {
-        try { return JSON.parse(row.dataset.guides || '[]'); } catch { return []; }
-      })();
-      const guideEl = row.querySelector('.detail-rating-guide') as HTMLElement | null;
-      const stars: HTMLButtonElement[] = [];
-      row.querySelectorAll('.detail-star').forEach((s: Element) => stars.push(s as HTMLButtonElement));
-
-      const paintStars = (filledCount: number, previewCount = 0) => {
-        stars.forEach((s: HTMLButtonElement) => {
-          const v = Number(s.dataset.val || 0);
-          s.classList.toggle('filled', v <= filledCount && filledCount > 0);
-          s.classList.toggle('preview', previewCount > 0 && v <= previewCount && v > filledCount);
-        });
-      };
-
-      const renderGuide = (value: number, isPreview = false) => {
-        if (!guideEl) return;
-        if (value === 0) {
-          guideEl.textContent = '별을 눌러 평가해주세요 · 같은 별 재클릭 시 취소';
-          guideEl.classList.add('is-empty');
-        } else {
-          const label = guides[value - 1] || '';
-          guideEl.textContent = `${value}. ${label}`;
-          guideEl.classList.toggle('is-empty', isPreview);
-        }
-      };
-
-      for (const star of stars) {
-        star.addEventListener('click', () => {
-          const val = Number(star.dataset.val || 0);
-          const current = Number(row.dataset.value || 0);
-          const newVal = current === val ? 0 : val;
-          detailRatings[key] = newVal;
-          row.dataset.value = String(newVal);
-          paintStars(newVal);
-          renderGuide(newVal);
-        });
-        star.addEventListener('mouseenter', () => {
-          const val = Number(star.dataset.val || 0);
-          const current = Number(row.dataset.value || 0);
-          paintStars(current, val);
-          renderGuide(val, true);
-        });
-        star.addEventListener('mouseleave', () => {
-          const current = Number(row.dataset.value || 0);
-          paintStars(current);
-          renderGuide(current);
-        });
-      }
-    }
-
-    // 재방문 의사 버튼
-    for (const btn of content.querySelectorAll<HTMLButtonElement>('.revisit-btn')) {
-      btn.addEventListener('click', () => {
-        content.querySelectorAll('.revisit-btn').forEach((b) => b.classList.remove('active'));
-        btn.classList.add('active');
-        wouldRevisit = parseInt(btn.dataset.val!, 10);
-      });
-    }
-
-    document.getElementById('btn-step2-back')?.addEventListener('click', () => goToStep(1));
-
-    // ── 제출 ──
-    const submitBtn = document.getElementById('btn-submit') as HTMLButtonElement;
-    submitBtn.addEventListener('click', async () => {
-      // 첫 기록의 마찰을 줄이기 위해 필수는 총점 하나만 남긴다.
-      // 재방문 의사는 미선택 시 중립값(4 = "또 가고 싶어요")으로 저장 —
-      // 식당 상세의 리뷰 폼도 같은 값을 기본 선택하고 있어 동작이 일치한다.
-      if (mainRating === 0) { showToast('총점을 선택해 주세요.', 'info'); return; }
-      const revisitValue = wouldRevisit ?? 4;
-
-      submitBtn.disabled = true;
-      submitBtn.textContent = '처리 중...';
-
+      const name = byId('rc-score').querySelector('h1')!.textContent ?? '';
+      saving = true;
+      updateSubmit();
       try {
-        // 새 식당이면 식당 정보를, 기존 식당이면 ID만 보낸다.
-        // 식당·방문·리뷰는 서버에서 한 트랜잭션으로 저장된다 (중간 실패 시 아무것도 안 남음).
-        let restaurantInput: RecordRestaurantInput | undefined;
-
-        if (!isExisting) {
-          const kakaoArea = document.getElementById('kakao-area');
-          const isKakao = kakaoArea && !kakaoArea.hidden;
-
-          let restName: string, restAddress: string, restCategory: string;
-          let province: string, city: string, neighborhood: string;
-          let lat: number | undefined, lng: number | undefined;
-
-          if (isKakao && placeData.name) {
-            restName = placeData.name;
-            restAddress = placeData.address;
-            restCategory = placeData.category;
-            province = placeData.province;
-            city = placeData.city;
-            neighborhood = placeData.neighborhood;
-            lat = Number(placeData.lat) || undefined;
-            lng = Number(placeData.lng) || undefined;
-          } else {
-            restName = (document.getElementById('manual-name') as HTMLInputElement).value.trim();
-            restAddress = (document.getElementById('manual-address') as HTMLInputElement).value.trim();
-            restCategory = selectedCategory;
-            const parts = restAddress.split(' ').filter(Boolean);
-            const pMap: Record<string, string> = {
-              '서울': '서울특별시', '부산': '부산광역시', '대구': '대구광역시',
-              '인천': '인천광역시', '광주': '광주광역시', '대전': '대전광역시',
-              '울산': '울산광역시', '세종': '세종특별자치시', '경기': '경기도',
-              '강원': '강원특별자치도', '충북': '충청북도', '충남': '충청남도',
-              '전북': '전북특별자치도', '전남': '전라남도', '경북': '경상북도',
-              '경남': '경상남도', '제주': '제주특별자치도',
-            };
-            province = pMap[parts[0]] || parts[0] || '';
-            city = parts[1] || '';
-            neighborhood = parts[2] || '';
-          }
-
-          if (!province || !city) {
-            showToast('주소를 정확히 입력해 주세요.', 'info');
-            submitBtn.disabled = false;
-            submitBtn.textContent = '등록 완료';
-            return;
-          }
-
-          // 직접 입력이면서 좌표가 없으면 카카오 지오코딩 시도
-          if (!isKakao && (!lat || !lng) && hasKakaoMap) {
-            try {
-              const coords = await geocodeAddress(restAddress);
-              if (coords) { lat = coords.lat; lng = coords.lng; }
-            } catch { /* 지오코딩 실패해도 등록은 진행 */ }
-          }
-
-          restaurantInput = {
-            name: restName, address: restAddress, category: restCategory,
-            province, city, neighborhood,
-            latitude: lat, longitude: lng,
-          };
-        }
-
-        const visitDate = dateUnknown.checked ? today : dateInput.value;
-        const reviewContent = (document.getElementById('review-content') as HTMLTextAreaElement).value.trim();
-
-        const record: Omit<Parameters<typeof createRoomRecord>[1], 'requestId'> = {
-          restaurantId: isExisting ? existingRestId! : undefined,
-          restaurant: restaurantInput,
-          // 위시리스트에서 온 경우: 같은 트랜잭션에서 위시리스트 해제
-          clearWishlist: fromWishlist && isExisting,
+        const record = {
           visit: {
-            visitedAt: visitDate,
-            memo: dateUnknown.checked ? '(날짜 미상)' : undefined,
-            waitTime: selectedWait || undefined,
+            // 날짜 칸은 비울 수 없어서 오늘을 넣고, 모른다는 표시를 메모에 남긴다
+            visitedAt: dates[when] ?? today(),
+            memo: when === 'unknown' ? UNKNOWN_DATE : undefined,
+            waitTime: String(data.get('wait') ?? '') || undefined,
           },
           review: {
-            rating: mainRating,
-            content: reviewContent,
-            wouldRevisit: revisitValue,
-            tasteRating: detailRatings.taste || undefined,
-            valueRating: detailRatings.value || undefined,
-            serviceRating: detailRatings.service || undefined,
-            cleanlinessRating: detailRatings.cleanliness || undefined,
-            accessibilityRating: detailRatings.accessibility || undefined,
+            rating,
+            content: String(data.get('content') ?? '').trim(),
+            // 안 골랐으면 별점에 맞춘다 (낮은 점수에 "또 가고 싶어요"가 붙지 않게)
+            wouldRevisit: Number(data.get('revisit')) || revisitFrom(rating),
+            favoriteMenu: String(data.get('menu') ?? '').trim() || undefined,
+            ...Object.fromEntries(DETAIL_ITEMS.map(({ key }) => [key, starValue(form, key) || undefined])),
           },
         };
         // 응답을 못 받고 같은 내용을 다시 보내면 같은 ID라서 두 번 저장되지 않는다. 내용을 고치면 새 ID를 쓴다
-        const recordKey = JSON.stringify(record);
+        const recordKey = targetKey + JSON.stringify(record);
         if (recordKey !== sentKey) {
           sentKey = recordKey;
           requestId = crypto.randomUUID?.();
         }
-        const { visitId } = await createRoomRecord(roomId!, { requestId, ...record });
-
-        (document.getElementById('done-ask') as HTMLAnchorElement).href = scorePath(roomId!, visitId);
-        goToStep(3);
-
-        // 리뷰까지 성공적으로 작성한 시점에 푸시 권한 요청 (처음 1회)
-        maybeRequestPushAfterCommit('review_create_wizard').catch(() => {});
+        const send = (where: Pick<Parameters<typeof createRoomRecord>[1], 'restaurantId' | 'restaurant' | 'clearWishlist'>) =>
+          createRoomRecord(roomId, { requestId, ...where, ...record });
+        const saved = 'id' in target
+          ? await send({ restaurantId: target.id, clearWishlist: target.isWishlist })
+          : await send({ restaurant: await withCoords(target.place) }).catch((err) => {
+            // 쓰는 사이 다른 사람이 같은 가게를 추가했으면 그 가게에 이어서 남긴다
+            if (err instanceof RestaurantDuplicateError) return send({ restaurantId: err.existingId, clearWishlist: true });
+            throw err;
+          });
+        keepSaved({ roomId, visitId: saved.visitId, name, rating });
+        leave(roomUrl);
       } catch (err) {
-        if (err instanceof RestaurantDuplicateError) {
-          showToast(err.message, 'info');
-          setTimeout(() => {
-            location.href = `/room/restaurant?roomId=${roomId}&id=${err.existingId}`;
-          }, 1200);
-        } else {
-          showToast(err instanceof Error ? err.message : '등록에 실패했습니다.');
-        }
-        submitBtn.disabled = false;
-        submitBtn.textContent = '등록 완료';
+        showToast(err instanceof Error ? err.message : '저장하지 못했어요. 다시 시도해 주세요.');
+        saving = false;
+        updateSubmit();
       }
+    }
+
+    // ─── 시작 ───
+
+    const [user, categoryList] = await Promise.all([
+      fetchCurrentUser().catch(() => null),
+      fetchActiveCategories().catch(() => []),
+    ]);
+    if (!user) {
+      // 토큰이 남아 있으면 로그인이 풀린 게 아니라 잠깐 연결이 안 된 것이다
+      if (localStorage.getItem('access_token')) {
+        fail('화면을 불러오지 못했어요.', '<a href="">다시 불러오기</a>');
+        return;
+      }
+      localStorage.setItem('login_redirect', location.pathname + location.search);
+      fail('로그인하면 남길 수 있어요.', '<a href="/login">로그인하기</a>');
+      return;
+    }
+    let room: RoomDetailResponse;
+    try {
+      room = await fetchRoom(roomId);
+    } catch {
+      fail('방을 불러오지 못했어요.', '<a href="">다시 불러오기</a> <a href="/rooms">내 방으로 가기</a>');
+      return;
+    }
+    // 혼자 남길 수 있는 한도를 채운 방에서는 새 가게를 추가할 수 없다. 초대 카드가 있는 방 화면으로 보낸다
+    if (room.inviteRequired && !existingId && !wish) {
+      location.replace(roomUrl);
+      return;
+    }
+    if (categoryList.length) categories = categoryList.map((c) => c.name);
+    state = { room, myId: user.id, wish, query: '', status: 'idle', owned: [], found: [], hasMore: false, partial: false, added: new Set() };
+
+    // 저장은 review_created로 잡힌다. 이 둘의 비율이 기록 화면 이탈률이다
+    if (!wish) {
+      trackEvent('record_form_opened', { room_id: room.id, existing_place: !!existingId, from_wishlist: params.get('fromWishlist') === '1' });
+    }
+
+    if (existingId) {
+      const place = room.restaurants.find((r) => r.id === existingId);
+      if (!place) {
+        fail('방에 없는 가게예요.', `<a href="${esc(roomUrl)}">방으로 가기</a>`);
+        return;
+      }
+      openScore({ id: place.id, isWishlist: place.isWishlist }, {
+        name: place.name,
+        sub: [place.neighborhood || place.city, place.category].filter(Boolean).join(' · '),
+        before: place.isWishlist ? null : myRating(place, user.id),
+      });
+      return;
+    }
+
+    const find = byId('rc-find');
+    find.innerHTML = findHtml(wish);
+    drawResults();
+    const input = byId<HTMLInputElement>('rc-query');
+    input.addEventListener('input', () => {
+      const query = input.value.trim();
+      if (query !== state.query) onQuery(query);
     });
-
-    document.getElementById('btn-add-more')?.addEventListener('click', () => { location.reload(); });
-
-    // 코치마크는 2026-11에 제거했다 (오버레이가 너무 많아 첫 사용 흐름을 끊었다. 빈 상태 CTA·펄스가 같은 역할을 한다)
+    find.addEventListener('click', (e) => {
+      const button = (e.target as HTMLElement).closest<HTMLElement>('button');
+      // 저장이 끝나기 전에 뒤로 와서 다른 가게를 고르면 두 기록이 섞인다
+      if (!button || saving) return;
+      const { owned, found, act } = button.dataset;
+      if (owned) pickOwned(owned);
+      else if (found) pickFound(state.found[Number(found)]);
+      else if (act === 'manual') openManual();
+      else if (act === 'retry') search();
+      else if (act === 'more') search(page + 1);
+    });
+    open('find');
+    input.focus({ preventScroll: true });
   }
-  }
 
-  document.addEventListener('astro:page-load', initAddPage);
+  document.addEventListener('astro:page-load', initRecordPage);
 </script>
-</BaseLayout>
