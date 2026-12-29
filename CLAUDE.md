@@ -349,12 +349,12 @@ document.addEventListener('astro:page-load', initMyPage);
 ## PWA (Progressive Web App)
 
 - `manifest.json` — 앱 이름, 아이콘(192/512), standalone 모드, portrait 고정
-- `sw.js` — Service Worker (캐시 `fearless-tasting-v3`)
+- `sw.js` — Service Worker (캐시 `fearless-tasting-v10`). 저장은 `/_astro/` 빌드 파일만 한다. HTML은 저장하지 않는다(배포 뒤 예전 화면과 섞여 깨진다). 고치면 캐시 이름과 BaseLayout의 `?v=` 번호를 같이 올린다
   - API 요청: 캐시 안 함 (network only)
   - 네비게이션(HTML): network-first, 오프라인 시 `/` fallback
   - favicon/manifest/icons: network-first (변경 시 즉시 반영)
   - 정적 자산: stale-while-revalidate
-- BaseLayout에서 `<link rel="manifest">` + `navigator.serviceWorker.register('/sw.js')` 등록
+- BaseLayout에서 `<link rel="manifest">` + `navigator.serviceWorker.register('/sw.js?v=10')` 등록
 - 홈 화면 추가로 앱처럼 사용 가능 (Android/iOS)
 
 ## SEO

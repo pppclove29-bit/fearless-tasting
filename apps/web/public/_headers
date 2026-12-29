@@ -38,5 +38,7 @@
 /manifest.json
   Cache-Control: public, max-age=3600
 
+# 예전 서비스 워커가 남으면 배포가 반영되지 않는다
 /sw.js
-  Cache-Control: public, max-age=3600
+  Cache-Control: no-cache, no-store
+  CDN-Cache-Control: no-store
