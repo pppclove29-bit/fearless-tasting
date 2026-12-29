@@ -6,6 +6,8 @@ import { defineConfig } from 'astro/config';
  * 웹용 astro.config.mjs 와 달리 어댑터·사이트맵이 없다 — 앱은 SSR도 색인도 필요 없음.
  */
 export default defineConfig({
+  // BaseLayout이 읽는 값 (astro.config.mjs와 같은 이름)
+  vite: { define: { __BUILD_ID__: JSON.stringify(String(Date.now())) } },
   site: process.env.SITE_URL || 'https://musikga.kr',
   srcDir: '.app-src',
   outDir: 'dist-app',
