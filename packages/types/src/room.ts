@@ -257,6 +257,7 @@ export interface RoomRestaurantDetailResponse {
   latitude?: number | null;
   longitude?: number | null;
   isWishlist: boolean;
+  isClosed: boolean;
   roomId: string;
   addedById: string | null;
   createdAt: string;

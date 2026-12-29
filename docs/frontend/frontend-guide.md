@@ -12,7 +12,7 @@ apps/web/src/
 │   ├── room.astro                  # 방 화면 (목록·지도·메뉴. 조각은 lib/room-view.ts, lib/room-map.ts)
 │   ├── room/
 │   │   ├── add.astro               # 식당 등록 위저드 (3단계)
-│   │   └── restaurant.astro        # 식당 상세 (방문/리뷰 CRUD)
+│   │   └── restaurant.astro        # 가게 상세 (조각은 lib/restaurant-view.ts, 고치기 시트는 lib/restaurant-forms.ts)
 │   ├── rooms/
 │   │   ├── public.astro            # 공개 방 목록 (비로그인 열람)
 │   │   └── public/
