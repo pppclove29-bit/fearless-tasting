@@ -133,7 +133,7 @@ packages/types/src/
 - 공개 → 비공개 전환 시 `danger` 경고 (기존 링크 404 발생 안내)
 - 응답에서 **멤버 정보(닉네임/프로필) 미포함**, 리뷰 작성자 정보 미노출 (rating, content, createdAt만)
 - 목록 노출 **품질 필터**: 식당 3개 + 리뷰 3개 이상 + 90일 내 활동
-- 전역 Rate Limit(60req/60s)으로 브루트포스 방지 (방 ID는 cuid 16자)
+- 전역 Rate Limit(120req/60s)으로 브루트포스 방지 (방 ID는 cuid 16자)
 
 ### SharedRoomDetail.summary (요약 카드용)
 공개 상세 API는 `summary: { restaurantCount, totalReviews, avgRating, topCategories, topRegions }` 포함. 식당별 `avgRating`도 추가 노출.
@@ -162,13 +162,17 @@ packages/types/src/
 
 | 범위      | TTL  | 제한 | 대상                                                                                                         |
 | --------- | ---- | ---- | ------------------------------------------------------------------------------------------------------------ |
-| 전역 기본 | 60초 | 60회 | 모든 엔드포인트                                                                                              |
+| 전역 기본 | 60초 | 120회 | 아래에 없는 모든 엔드포인트 (`/health` 는 제한 없음) |
 | 인증      | 60초 | 5회  | `GET /auth/kakao/callback`, `GET /auth/naver/callback`, `POST /auth/refresh`                                 |
-| 생성      | 60초 | 10회 | `POST /rooms`, `POST /rooms/join`, `POST /rooms/:id/restaurants`, `POST /rooms/:id/restaurants/:rid/visits`, `POST /rooms/:id/visits/:visitId/reviews`, `POST /rooms/:id/restaurants/:rid/quick-review` |
+| 생성      | 60초 | 10회 | `POST /rooms`, `POST /rooms/join`, `POST /rooms/:id/restaurants`, `POST /rooms/:id/restaurants/:rid/visits`, `POST /rooms/:id/visits/:visitId/reviews`, `POST /rooms/:id/records` |
 
 - 초과 시 HTTP 429 (Too Many Requests) 응답
-- IP 기반 추적 (ThrottlerGuard 기본)
-- 전역 Guard로 `APP_GUARD`에 `ThrottlerGuard` 등록
+- 위 표는 주요 항목만 적었다. 업로드·투표·장소 검색 등을 포함한 전체 목록은 `docs/product-spec.md` 8장
+- 이용자 IP별, 엔드포인트별로 따로 센다 (한 엔드포인트를 많이 써도 다른 엔드포인트 횟수는 줄지 않는다)
+- 전역 Guard로 `APP_GUARD`에 `ClientIpThrottlerGuard` 등록 (`common/client-ip-throttler.guard.ts`)
+- 이용자 IP는 Cloudflare가 넣는 `CF-Connecting-IP`에서 읽는다. 이용자가 이 헤더를 직접 보내면 Cloudflare가 403으로 막는다. 헤더가 없으면(로컬 개발) 연결 주소로 센다
+- **`X-Forwarded-For`로 세지 않는다**: 이용자가 앞쪽 값을 위조할 수 있다. `req.ip`는 운영에서 프록시 주소다
+- 웹 서버에서 그리는 페이지(`prerender = false`)의 API 호출은 이용자가 아니라 웹 서버 IP로 세므로 여러 이용자가 제한을 함께 쓴다
 - 개별 엔드포인트는 `@Throttle({ default: { ttl, limit } })` 데코레이터로 오버라이드
 
 ## 프론트엔드 페이지
